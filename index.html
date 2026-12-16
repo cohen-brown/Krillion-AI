@@ -2212,6 +2212,11 @@
                     onlineState.players[data.id].name = data.name;
                     this.renderLobbyRoster();
                     this.broadcastToClients({ type: "ROSTER_UPDATE", players: onlineState.players });
+                } else if (data.type === "REQUEST_QUESTION") {
+                    const qObj = state.questions[data.roundIndex];
+                    if (qObj) {
+                        this.broadcastQuestion(data.roundIndex, qObj);
+                    }
                 } else if (data.type === "ROUND_SUBMIT") {
                     this.recordPlayerSubmission(data.roundIndex, data.playerId, data.score);
                 }
@@ -2231,7 +2236,7 @@
                     }
                     this.renderLobbyRoster();
                 } else if (data.type === "START_MATCH") {
-                    this.beginOnlineGameplay();
+                    this.beginOnlineGameplay(data.firstQuestion);
                 } else if (data.type === "ROUND_QUESTION") {
                     state.questions[data.roundIndex] = data.question;
                     if (onlineState.questionResolvers[data.roundIndex]) {
@@ -2330,36 +2335,52 @@
                 const countEl = document.getElementById("room-player-count");
                 if (!list) return;
                 const players = Object.values(onlineState.players);
-                countEl.textContent = players.length + (players.length === 1 ? " DIVER" : " DIVERS");
+                if (countEl) {
+                    countEl.textContent = players.length + (players.length === 1 ? " DIVER" : " DIVERS");
+                }
                 list.innerHTML = "";
-
                 players.forEach((p) => {
                     const row = document.createElement("div");
-                    row.className = "flex items-center justify-between px-3 py-2 bg-slate-950/90 border border-cyan-500/40";
-
-                    const left = document.createElement("span");
-                    left.className = "font-pixel text-[9px] text-white";
-                    left.textContent = p.name + (p.id === onlineState.myId ? " (YOU)" : "");
-
-                    const right = document.createElement("span");
-                    right.className = "font-pixel text-[8px] " + (p.isHost ? "text-amber-300" : "text-cyan-300");
-                    right.textContent = p.isHost ? "HOST" : "READY";
-
-                    row.appendChild(left);
-                    row.appendChild(right);
+                    row.className = "px-3 py-1.5 bg-slate-950/85 border border-cyan-500/40 flex items-center justify-between text-base";
+                    const nameSpan = document.createElement("span");
+                    nameSpan.className = "text-white font-bold";
+                    nameSpan.textContent = p.name + (p.id === onlineState.myId ? " (YOU)" : "");
+                    const tagSpan = document.createElement("span");
+                    tagSpan.className = "font-pixel text-[8px] " + (p.isHost ? "text-amber-300" : "text-cyan-300");
+                    tagSpan.textContent = p.isHost ? "HOST" : "DIVER";
+                    row.appendChild(nameSpan);
+                    row.appendChild(tagSpan);
                     list.appendChild(row);
                 });
             }
 
-            hostStartMatch() {
+            async hostStartMatch() {
                 if (!onlineState.isHost) return;
                 onlineState.active = true;
                 this.emitBeacon();
-                this.broadcastToClients({ type: "START_MATCH" });
-                this.beginOnlineGameplay();
+
+                const startBtn = document.getElementById("btn-host-start-match");
+                if (startBtn) {
+                    startBtn.disabled = true;
+                    startBtn.textContent = "GENERATING SHARED PROMPT...";
+                }
+
+                const topicQueue = [...PROMPT_TOPICS].sort(() => Math.random() - 0.5).slice(0, 7);
+                const firstQuestion = await judge.generatePrompt(topicQueue[0]);
+
+                if (startBtn) {
+                    startBtn.disabled = false;
+                    startBtn.innerHTML = "&#9660; START DIVE FOR ALL &#9660;";
+                }
+
+                this.broadcastToClients({
+                    type: "START_MATCH",
+                    firstQuestion
+                });
+                this.beginOnlineGameplay(firstQuestion, topicQueue);
             }
 
-            beginOnlineGameplay() {
+            beginOnlineGameplay(firstQuestion = null, preselectedTopics = null) {
                 onlineState.active = true;
                 onlineState.roundSubmissions = {};
                 onlineState.questionResolvers = {};
@@ -2370,7 +2391,10 @@
                 stopQuestionTimer();
                 howtoPanel.classList.add("hidden");
                 state.questions = [];
-                state.topicQueue = [...PROMPT_TOPICS].sort(() => Math.random() - 0.5).slice(0, 7);
+                if (firstQuestion) {
+                    state.questions[0] = firstQuestion;
+                }
+                state.topicQueue = preselectedTopics || [...PROMPT_TOPICS].sort(() => Math.random() - 0.5).slice(0, 7);
                 state.currentIndex = 0;
                 state.totalScore = 0;
                 state.cumulativeDepthMeters = 0;
@@ -2410,6 +2434,20 @@
                 }
                 return new Promise((resolve) => {
                     onlineState.questionResolvers[roundIndex] = resolve;
+                    const askHost = () => {
+                        if (state.questions[roundIndex]) {
+                            clearInterval(retryTimer);
+                            resolve(state.questions[roundIndex]);
+                            return;
+                        }
+                        this.postToBus({
+                            type: "REQUEST_QUESTION",
+                            roomCode: onlineState.roomCode,
+                            roundIndex
+                        });
+                    };
+                    askHost();
+                    const retryTimer = setInterval(askHost, 700);
                 });
             }
 
