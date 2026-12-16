@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Krillion AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pixel-border: #1e293b;
+        }
+        * {
+            box-sizing: border-box;
+            image-rendering: pixelated;
+        }
+        body {
+            font-family: 'VT323', monospace;
+            background-color: #040b16;
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        .font-pixel {
+            font-family: 'Press Start 2P', monospace;
+        }
+        .font-vt {
+            font-family: 'VT323', monospace;
+        }
+
+        /* Crisp Horizontal CRT Scanline Overlay */
+        .crt-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            background:
+                linear-gradient(rgba(255, 255, 255, 0) 50%, rgba(0, 12, 24, 0.16) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
+            background-size: 100% 3px, 6px 100%;
+            box-shadow: inset 0 0 80px rgba(2, 8, 20, 0.45);
+        }
+
+        /* Krillion Signature Title Logo Styling */
+        .krillion-logo {
+            font-family: 'Press Start 2P', monospace;
+            color: #ffffff;
+            letter-spacing: 0.16em;
+            text-shadow:
+                -3px 0px 0px #fb7185,
+                3px 0px 0px #22d3ee,
+                0px 3px 0px #22d3ee,
+                0px -2px 0px #fb7185;
+        }
+        .krillion-ai-gradient {
+            font-family: 'Press Start 2P', monospace;
+            letter-spacing: 0.1em;
+            background: linear-gradient(90deg, #fb7185 0%, #fbbf24 50%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0px 3px 0px #0b192c);
+        }
+        .descent-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            border-color: #64748b;
+            box-shadow: 0 0 0 2px #040b16;
+        }
+
+        /* Multi-layered Ocean World Background */
+        #ocean-viewport {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            background: #bfe3f2;
+        }
+        #ocean-world {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 760vh;
+            transition: transform 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+            background: linear-gradient(
+                180deg,
+                #a7d5e8 0%,
+                #cde9f4 3.6%,
+                #e4f4fa 8.1%,
+                #16486b 8.2%,
+                #123c5b 10.5%,
+                #0b263d 14%,
+                #061322 19%,
+                #040c18 48%,
+                #02050b 100%
+            );
+        }
+
+        /* Right-edge Depth Gauge Ruler */
+        .depth-ruler {
+            position: fixed;
+            right: 8px;
+            top: 56%;
+            bottom: 4%;
+            width: 12px;
+            border-right: 1px solid rgba(148, 163, 184, 0.35);
+            background-image: repeating-linear-gradient(
+                to bottom,
+                rgba(148, 163, 184, 0.4) 0px,
+                rgba(148, 163, 184, 0.4) 1px,
+                transparent 1px,
+                transparent 12px
+            );
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        /* Pixel Sea Creatures & Depth Markers inside Ocean World */
+        .depth-marker {
+            position: absolute;
+            left: 16px;
+            right: 28px;
+            border-top: 1px dashed rgba(125, 211, 252, 0.18);
+            font-family: 'Press Start 2P', monospace;
+            font-size: 8px;
+            color: rgba(125, 211, 252, 0.4);
+            padding-top: 6px;
+            pointer-events: none;
+        }
+
+        /* Digital Flashcard & Retro HUD Styling */
+        .digital-flashcard {
+            background: linear-gradient(180deg, rgba(10, 22, 40, 0.94) 0%, rgba(6, 14, 28, 0.97) 100%);
+            border: 2px solid #22d3ee;
+            box-shadow:
+                0 0 0 2px #040b16,
+                0 0 24px rgba(34, 211, 238, 0.18),
+                0 14px 30px rgba(0, 0, 0, 0.75);
+            position: relative;
+        }
+        .digital-flashcard::before {
+            content: "";
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            right: 6px;
+            bottom: 6px;
+            border: 1px solid rgba(34, 211, 238, 0.22);
+            pointer-events: none;
+        }
+        .pixel-box {
+            background: rgba(7, 17, 32, 0.92);
+            border: 2px solid #22d3ee;
+            box-shadow: 0 0 0 2px #040b16, 0 10px 25px rgba(0, 0, 0, 0.7);
+        }
+        .pixel-box-amber {
+            background: rgba(20, 14, 8, 0.95);
+            border: 2px solid #fbbf24;
+            box-shadow: 0 0 0 2px #040b16;
+        }
+        .descent-btn {
+            font-family: 'Press Start 2P', monospace;
+            background: rgba(12, 27, 48, 0.92);
+            border: 2px solid #22d3ee;
+            color: #ffffff;
+            letter-spacing: 0.14em;
+            box-shadow: 0 0 0 2px #040b16, 0 0 18px rgba(34, 211, 238, 0.25);
+            transition: all 0.12s ease;
+            cursor: pointer;
+        }
+        .descent-btn:hover:not(:disabled) {
+            background: rgba(20, 44, 76, 0.98);
+            box-shadow: 0 0 0 2px #040b16, 0 0 26px rgba(34, 211, 238, 0.45);
+            transform: translateY(-1px);
+        }
+        .descent-btn:active:not(:disabled) {
+            transform: translateY(2px);
+        }
+        .pixel-btn {
+            font-family: 'Press Start 2P', monospace;
+            border: 2px solid #22d3ee;
+            box-shadow: 0 0 0 2px #040b16;
+            transition: transform 0.08s steps(2);
+            cursor: pointer;
+        }
+        .pixel-btn:hover:not(:disabled) {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+        .pixel-btn:active:not(:disabled) {
+            transform: translateY(2px);
+        }
+
+        /* Boat Bobbing Animation */
+        @keyframes boatBob {
+            0%, 100% { transform: translateY(0px) rotate(-1deg); }
+            50% { transform: translateY(-4px) rotate(1deg); }
+        }
+        .boat-bob {
+            animation: boatBob 3s ease-in-out infinite;
+        }
+
+        /* Subtle Ambient Krill Glow */
+        @keyframes krillPulse {
+            0%, 100% { opacity: 0.72; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.06); }
+        }
+        .krill-glow {
+            animation: krillPulse 2.4s ease-in-out infinite;
+            filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.8));
+        }
+
+        /* Diving Answer Capsule */
+        #diving-capsule {
+            transition: top 2.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s ease;
+        }
+        @keyframes capsuleWobble {
+            0%, 100% { transform: translateX(-50%) translateX(-54px) rotate(-13deg) scale(1.04); }
+            50%      { transform: translateX(-50%) translateX(54px) rotate(13deg) scale(1.04); }
+        }
+        .capsule-wobble {
+            animation: capsuleWobble 2.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+        }
+
+        /* Pixel Bubbles */
+        .pixel-bubble {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: rgba(186, 230, 253, 0.35);
+            pointer-events: none;
+            animation: pixelRise linear infinite;
+        }
+        @keyframes pixelRise {
+            0% { transform: translateY(0); opacity: 0; }
+            15% { opacity: 0.65; }
+            90% { opacity: 0.5; }
+            100% { transform: translateY(-95vh); opacity: 0; }
+        }
+
+        /* =============================================================== */
+        /* NEW UI & AMBIENT ANIMATIONS (FADES, SLIDE-INS, FLIPS, DRIFT)    */
+        /* =============================================================== */
+        @keyframes fadeInDown {
+            0% { opacity: 0; transform: translateY(-18px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeInUp {
+            0% { opacity: 0; transform: translateY(22px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideInRight {
+            0% { opacity: 0; transform: translateX(36px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes slideInLeft {
+            0% { opacity: 0; transform: translateX(-36px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes cardFlipIn {
+            0% { opacity: 0; transform: perspective(900px) rotateY(-16deg) translateY(18px) scale(0.96); }
+            100% { opacity: 1; transform: perspective(900px) rotateY(0deg) translateY(0) scale(1); }
+        }
+        @keyframes popScale {
+            0% { opacity: 0; transform: scale(0.84); }
+            70% { opacity: 1; transform: scale(1.04); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes cloudDrift {
+            0% { transform: translateX(-18px); }
+            50% { transform: translateX(18px); }
+            100% { transform: translateX(-18px); }
+        }
+        @keyframes fishSwim {
+            0% { transform: translateX(-25px) scaleX(1); }
+            49% { transform: translateX(25px) scaleX(1); }
+            50% { transform: translateX(25px) scaleX(-1); }
+            99% { transform: translateX(-25px) scaleX(-1); }
+            100% { transform: translateX(-25px) scaleX(1); }
+        }
+        @keyframes jellyFloat {
+            0%, 100% { transform: translateY(0px) rotate(-2deg); }
+            50% { transform: translateY(-14px) rotate(2deg); }
+        }
+
+        .anim-fade-down {
+            animation: fadeInDown 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .anim-fade-up {
+            animation: fadeInUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .anim-slide-right {
+            animation: slideInRight 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .anim-slide-left {
+            animation: slideInLeft 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .anim-card-flip {
+            animation: cardFlipIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .anim-pop {
+            animation: popScale 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .cloud-drift-slow {
+            animation: cloudDrift 16s ease-in-out infinite;
+        }
+        .cloud-drift-fast {
+            animation: cloudDrift 11s ease-in-out infinite reverse;
+        }
+        .fish-swim {
+            animation: fishSwim 10s ease-in-out infinite;
+        }
+        .jelly-float {
+            animation: jellyFloat 4.5s ease-in-out infinite;
+        }
+        @keyframes rankSplash {
+            0% { opacity: 0; transform: scale(0.75) translateY(12px); }
+            15% { opacity: 1; transform: scale(1.06) translateY(0); }
+            25% { opacity: 1; transform: scale(1) translateY(0); }
+            82% { opacity: 1; transform: scale(1) translateY(0); }
+            100% { opacity: 0; transform: scale(0.92) translateY(-10px); }
+        }
+        .anim-rank-splash {
+            animation: rankSplash 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes screenShake {
+            0%, 100% { transform: translateX(0); }
+            15% { transform: translateX(-10px); }
+            30% { transform: translateX(9px); }
+            45% { transform: translateX(-7px); }
+            60% { transform: translateX(6px); }
+            75% { transform: translateX(-3px); }
+        }
+        .anim-screen-shake {
+            animation: screenShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+        @keyframes redVignetteFlash {
+            0% { opacity: 0; }
+            20% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        #red-vignette {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9998;
+            opacity: 0;
+            box-shadow: inset 0 0 110px 38px rgba(225, 29, 72, 0.78);
+            background: radial-gradient(circle, rgba(225, 29, 72, 0) 45%, rgba(225, 29, 72, 0.28) 100%);
+        }
+        .anim-red-vignette {
+            animation: redVignetteFlash 0.65s ease-out forwards;
+        }
+        /* Podium Bar Rise Animation */
+        @keyframes podiumRise {
+            0% { transform: scaleY(0); opacity: 0; }
+            100% { transform: scaleY(1); opacity: 1; }
+        }
+        .podium-pillar {
+            transform-origin: bottom;
+            animation: podiumRise 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Red Error Vignette Overlay -->
+    <div id="red-vignette" aria-hidden="true"></div>
+
+    <!-- CRT Scanline Screen Overlay -->
+    <div class="crt-overlay" aria-hidden="true"></div>
+
+    <!-- Subtle Depth Gauge on Right Edge -->
+    <div class="depth-ruler" aria-hidden="true"></div>
+
+    <!-- Scrollable / Animated Ocean World Canvas -->
+    <div id="ocean-viewport" aria-hidden="true">
+        <div id="ocean-world">
+            <!-- Pixel Clouds matching the crisp white layered look -->
+            <div class="absolute top-[0.2%] left-[9%] opacity-90 cloud-drift-slow">
+                <svg width="240" height="54" viewBox="0 0 60 14" fill="none">
+                    <rect x="8" y="2" width="16" height="3" fill="#ffffff"/>
+                    <rect x="5" y="5" width="32" height="3" fill="#ffffff"/>
+                    <rect x="1" y="8" width="48" height="3" fill="#ffffff"/>
+                    <rect x="0" y="11" width="54" height="3" fill="#e0f2fe"/>
+                </svg>
+            </div>
+            <div class="absolute top-[0.3%] left-[53%] opacity-85 cloud-drift-fast">
+                <svg width="140" height="36" viewBox="0 0 35 9" fill="none">
+                    <rect x="9" y="1" width="12" height="2" fill="#ffffff"/>
+                    <rect x="4" y="3" width="24" height="3" fill="#ffffff"/>
+                    <rect x="0" y="6" width="33" height="3" fill="#e0f2fe"/>
+                </svg>
+            </div>
+            <div class="absolute top-[1.9%] left-[37%] opacity-80 cloud-drift-slow">
+                <svg width="130" height="36" viewBox="0 0 32 9" fill="none">
+                    <rect x="10" y="1" width="10" height="2" fill="#ffffff"/>
+                    <rect x="4" y="3" width="22" height="3" fill="#ffffff"/>
+                    <rect x="0" y="6" width="30" height="3" fill="#e0f2fe"/>
+                </svg>
+            </div>
+            <div class="absolute top-[2.0%] right-[1%] opacity-85 cloud-drift-fast">
+                <svg width="135" height="38" viewBox="0 0 34 10" fill="none">
+                    <rect x="14" y="1" width="12" height="2" fill="#ffffff"/>
+                    <rect x="7" y="3" width="24" height="3" fill="#ffffff"/>
+                    <rect x="1" y="6" width="33" height="4" fill="#e0f2fe"/>
+                </svg>
+            </div>
+
+            <!-- Glowing Pixel Sun in Top Right -->
+            <div class="absolute top-[0.15%] right-[10%]">
+                <div class="w-28 h-28 rounded-full bg-amber-200/35 blur-md absolute -inset-4"></div>
+                <svg width="72" height="48" viewBox="0 0 18 12" fill="none" class="relative">
+                    <rect x="2" y="0" width="14" height="6" fill="#fde68a"/>
+                    <rect x="4" y="6" width="10" height="3" fill="#fde047"/>
+                    <rect x="6" y="9" width="6" height="2" fill="#facc15"/>
+                </svg>
+            </div>
+
+            <!-- Silhouette Pixel Trawler Boat with Pink Flag sitting on the Waterline (8.1%) -->
+            <div id="surface-boat" class="absolute top-[6.8%] left-[24%] sm:left-[26%] boat-bob z-20">
+                <svg width="88" height="58" viewBox="0 0 22 15" fill="none">
+                    <!-- Mast & Pink Flag -->
+                    <rect x="10" y="1" width="1" height="6" fill="#0b192c"/>
+                    <rect x="7" y="1" width="3" height="3" fill="#fb7185"/>
+                    <rect x="6" y="2" width="1" height="2" fill="#fb7185"/>
+                    <!-- Wheelhouse / Cabin -->
+                    <rect x="8" y="7" width="6" height="4" fill="#0b192c"/>
+                    <rect x="10" y="8" width="1" height="2" fill="#7dd3fc"/>
+                    <rect x="12" y="8" width="1" height="2" fill="#7dd3fc"/>
+                    <!-- Hull Silhouette -->
+                    <rect x="1" y="10" width="3" height="2" fill="#0b192c"/>
+                    <rect x="1" y="11" width="19" height="2" fill="#0b192c"/>
+                    <rect x="2" y="13" width="17" height="2" fill="#07111f"/>
+                    <rect x="20" y="10" width="2" height="1" fill="#0b192c"/>
+                </svg>
+            </div>
+
+            <!-- Gentle Rolling SVG Ocean Wave Horizon at 8.0% -->
+            <div class="absolute top-[7.95%] left-0 right-0 z-10 overflow-hidden leading-none">
+                <svg class="w-full h-5" viewBox="0 0 1200 24" preserveAspectRatio="none">
+                    <path d="M0,12 Q150,4 300,12 T600,12 T900,12 T1200,12 L1200,24 L0,24 Z" fill="#16486b"/>
+                </svg>
+            </div>
+
+            <!-- Small Glowing Pink Krill swimming in the upper water -->
+            <div class="absolute top-[9.9%] right-[26%] krill-glow z-10">
+                <svg width="24" height="24" viewBox="0 0 8 8" fill="none">
+                    <rect x="3" y="1" width="2" height="1" fill="#fb7185"/>
+                    <rect x="2" y="2" width="2" height="1" fill="#f43f5e"/>
+                    <rect x="2" y="3" width="3" height="2" fill="#fb7185"/>
+                    <rect x="3" y="5" width="3" height="2" fill="#f43f5e"/>
+                    <rect x="5" y="4" width="1" height="1" fill="#fecdd3"/>
+                </svg>
+            </div>
+
+            <!-- Depth Zone Markers spread across the deeper 760vh ocean -->
+            <div class="depth-marker" style="top: 12%;">100m // SUNLIT SURFACE (PLANKTON)</div>
+            <div class="depth-marker" style="top: 24%;">600m // TWILIGHT REEF (SCHOOLER)</div>
+            <div class="depth-marker" style="top: 42%;">1,800m // MIDNIGHT CURRENT (RARE)</div>
+            <div class="depth-marker" style="top: 64%;">4,200m // ABYSSAL TRENCH (DEEP CUT)</div>
+            <div class="depth-marker" style="top: 90%;">10,900m // HADAL FLOOR (1 IN A KRILLION)</div>
+
+            <!-- Decorative Pixel Sea Creatures across depths -->
+            <div class="absolute top-[28%] right-[16%] opacity-55 fish-swim">
+                <svg width="48" height="28" viewBox="0 0 14 8" fill="none">
+                    <rect x="2" y="2" width="8" height="4" fill="#38bdf8"/>
+                    <rect x="10" y="1" width="2" height="6" fill="#0284c7"/>
+                </svg>
+            </div>
+            <div class="absolute top-[48%] left-[18%] opacity-60 jelly-float">
+                <svg width="40" height="48" viewBox="0 0 11 13" fill="none">
+                    <rect x="2" y="1" width="7" height="5" fill="#c084fc"/>
+                    <rect x="1" y="3" width="9" height="3" fill="#a855f7"/>
+                    <rect x="2" y="6" width="1" height="6" fill="#e879f9"/>
+                    <rect x="5" y="7" width="1" height="6" fill="#e879f9"/>
+                    <rect x="8" y="6" width="1" height="6" fill="#e879f9"/>
+                </svg>
+            </div>
+            <div class="absolute top-[72%] right-[20%] opacity-75 fish-swim">
+                <svg width="56" height="40" viewBox="0 0 16 11" fill="none">
+                    <rect x="3" y="3" width="9" height="6" fill="#1e1b4b"/>
+                    <rect x="12" y="4" width="3" height="4" fill="#1e1b4b"/>
+                    <rect x="2" y="1" width="3" height="1" fill="#fef08a"/>
+                    <rect x="1" y="2" width="2" height="2" fill="#fde047"/>
+                </svg>
+            </div>
+            <div class="absolute top-[93%] left-1/2 -translate-x-1/2 opacity-95 krill-glow">
+                <!-- Giant Glowing Pixel Krill at the very bottom -->
+                <svg width="80" height="44" viewBox="0 0 22 12" fill="none">
+                    <rect x="5" y="3" width="10" height="5" fill="#fb7185"/>
+                    <rect x="15" y="4" width="4" height="4" fill="#f43f5e"/>
+                    <rect x="2" y="2" width="3" height="2" fill="#fda4af"/>
+                    <rect x="2" y="6" width="3" height="2" fill="#fda4af"/>
+                    <rect x="17" y="4" width="1" height="1" fill="#0f172a"/>
+                    <rect x="7" y="8" width="1" height="3" fill="#fecdd3"/>
+                    <rect x="10" y="8" width="1" height="3" fill="#fecdd3"/>
+                    <rect x="13" y="8" width="1" height="3" fill="#fecdd3"/>
+                </svg>
+            </div>
+
+            <!-- Diving Response Pod (Moves vertically through the ocean during dive animation) -->
+            <div id="diving-capsule" class="hidden absolute left-1/2 -translate-x-1/2 z-30 flex flex-col items-center" style="top: 8%;">
+                <div id="capsule-label" class="px-3 py-1 bg-slate-950/95 border border-cyan-400 font-pixel text-[9px] text-cyan-200 whitespace-nowrap shadow-lg mb-1">
+                    "ANSWER"
+                </div>
+                <div class="w-6 h-6 bg-rose-500 border-2 border-white flex items-center justify-center shadow-lg">
+                    <div class="w-2 h-2 bg-cyan-200"></div>
+                </div>
+                <div id="capsule-depth-readout" class="mt-1 px-2 py-0.5 bg-slate-950/90 border border-cyan-500/60 font-pixel text-[8px] text-cyan-300">
+                    0m
+                </div>
+            </div>
+
+            <!-- Ambient Bubbles Container -->
+            <div id="bubbles-layer"></div>
+        </div>
+    </div>
+
+    <!-- 2-Second Rank Symbol & Title Overlay -->
+    <div id="rank-splash-overlay" class="hidden fixed inset-0 z-40 pointer-events-none flex items-center justify-center px-4">
+        <div id="rank-splash-card" class="digital-flashcard px-7 py-6 text-center max-w-sm w-full">
+            <div id="rank-splash-symbol" class="flex justify-center mb-3"></div>
+            <div id="rank-splash-title" class="font-pixel text-base sm:text-xl tracking-wider mb-2"></div>
+            <div id="rank-splash-sub" class="font-pixel text-[9px] text-cyan-200"></div>
+        </div>
+    </div>
+
+    <!-- FOREGROUND UI LAYER -->
+    <div class="relative z-20 min-h-screen flex flex-col justify-between max-w-4xl mx-auto px-4 py-4">
+
+        <!-- Minimal Top Status Corner (Clean like reference screenshot) -->
+        <header class="flex items-center justify-between gap-2 anim-fade-down">
+            <div id="ai-status-pill" class="inline-flex items-center gap-2 px-2.5 py-1 bg-slate-950/65 border border-cyan-400/50 text-xs text-cyan-100 backdrop-blur-xs">
+                <span id="ai-status-dot" class="w-2 h-2 bg-amber-400 inline-block"></span>
+                <span id="ai-status-text" class="font-pixel text-[8px]">AI SONAR BOOTING...</span>
+            </div>
+
+            <button id="btn-how-to-play" type="button" class="px-2.5 py-1 bg-slate-950/65 border border-slate-400/50 font-pixel text-[8px] text-slate-200 hover:border-cyan-300 transition-colors">
+                ? TIERS
+            </button>
+        </header>
+
+        <!-- Collapsible How-To-Play / Rarity Legend Modal -->
+        <div id="howto-panel" class="hidden my-2 p-4 pixel-box text-left anim-fade-down">
+            <div class="flex items-center justify-between mb-3">
+                <span class="font-pixel text-[10px] text-cyan-300">SONAR DEPTH TIERS</span>
+                <button id="btn-close-howto" type="button" class="font-pixel text-[9px] text-rose-400 hover:text-white">CLOSE [X]</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-left">
+                <div class="p-2 bg-slate-900/90 border border-slate-600">
+                    <div class="font-pixel text-[8px] text-slate-300">PLANKTON</div>
+                    <div class="text-base text-white">100 PTS // 120m</div>
+                </div>
+                <div class="p-2 bg-emerald-950/90 border border-emerald-500">
+                    <div class="font-pixel text-[8px] text-emerald-300">SCHOOLER</div>
+                    <div class="text-base text-white">250 PTS // 640m</div>
+                </div>
+                <div class="p-2 bg-sky-950/90 border border-sky-400">
+                    <div class="font-pixel text-[8px] text-sky-300">RARE</div>
+                    <div class="text-base text-white">500 PTS // 1,850m</div>
+                </div>
+                <div class="p-2 bg-purple-950/90 border border-purple-400">
+                    <div class="font-pixel text-[8px] text-purple-300">DEEP CUT</div>
+                    <div class="text-base text-white">850 PTS // 4,250m</div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 p-2 bg-rose-950/90 border border-rose-400">
+                    <div class="font-pixel text-[8px] text-rose-300">KRILLION</div>
+                    <div class="text-base text-white">1500 PTS // 10,924m</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Pixel Alert Toast -->
+        <div id="toast-box" class="hidden my-2 px-4 py-2 pixel-box-amber text-amber-200 text-lg flex items-center justify-between max-w-md mx-auto w-full anim-pop">
+            <span id="toast-message"></span>
+            <button id="toast-close" type="button" class="ml-4 font-pixel text-[10px] text-amber-300 hover:text-white px-2 py-0.5 border border-amber-400">X</button>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- SCREEN 1: SURFACE HOMESCREEN (MATCHING KRILLION SCREENSHOT)     -->
+        <!-- =============================================================== -->
+        <section id="screen-intro" class="flex-1 flex flex-col justify-between py-4 sm:py-8 text-center">
+            <!-- Sky Title Header positioned cleanly in the open sky above the boat -->
+            <div class="mt-4 sm:mt-8 anim-fade-down">
+                <h1 class="text-3xl sm:text-5xl md:text-6xl mb-3 flex items-center justify-center gap-3 sm:gap-4 flex-wrap">
+                    <span class="krillion-logo">KRILLION</span>
+                    <span class="krillion-ai-gradient">AI</span>
+                </h1>
+                <p class="font-pixel text-[10px] sm:text-xs text-cyan-600 tracking-[0.28em] mb-2">
+                    THE AI DEEP DIVE
+                </p>
+                <p class="text-lg sm:text-xl text-slate-600 tracking-wide">
+                    7 AI-authored prompts &bull; local neural judge &bull; rarer answers sink deeper
+                </p>
+            </div>
+
+            <!-- Underwater Action Bar positioned in the dark abyssal water below the boat -->
+            <div class="mt-auto pt-36 sm:pt-44 pb-2 max-w-lg mx-auto w-full anim-fade-up" style="animation-delay: 0.12s;">
+                <div class="flex items-center justify-between text-slate-400 font-pixel text-[8px] mb-2 px-1">
+                    <button id="btn-inline-howto" type="button" class="hover:text-cyan-300 transition-colors">
+                        &#9656; HOW TO PLAY
+                    </button>
+                    <span id="loader-label" class="text-cyan-300/90">AI MODEL: <span id="loader-percent">0%</span></span>
+                </div>
+
+                <!-- Thin Neural Progress Line -->
+                <div class="w-full h-1 bg-slate-900 mb-2 overflow-hidden">
+                    <div id="loader-bar" class="h-full bg-cyan-400 transition-all duration-300" style="width: 10%"></div>
+                </div>
+
+                <!-- Signature Cyan-Bordered "BEGIN DESCENT" Button (Disabled until AI is ready) -->
+                <button id="btn-start-game" type="button" disabled class="descent-btn w-full py-4 sm:py-5 px-6 text-xs sm:text-sm flex items-center justify-center gap-4">
+                    <span id="start-btn-icon-left" class="text-[10px]">&#9632;</span>
+                    <span id="start-btn-label">BOOTING AI...</span>
+                    <span id="start-btn-icon-right" class="text-[10px]">&#9632;</span>
+                </button>
+
+                <!-- Play Online Multiplayer Button -->
+                <button id="btn-play-online" type="button" disabled class="pixel-btn w-full mt-2.5 py-3 px-4 bg-slate-950/90 text-cyan-300 text-[10px] sm:text-xs flex items-center justify-center gap-3">
+                    <span>&#9670;</span>
+                    <span id="online-btn-label">PLAY ONLINE</span>
+                    <span>&#9670;</span>
+                </button>
+
+                <div class="flex items-center justify-between text-slate-500 font-pixel text-[8px] mt-2.5 px-1">
+                    <span>DIVE #AI-07</span>
+                    <span class="text-cyan-400/70">NO API KEY &bull; NO BACKEND</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- SCREEN 1B: ONLINE WIFI LOBBY (HOST / JOIN + QUICK JOIN PANEL)   -->
+        <!-- =============================================================== -->
+        <section id="screen-online-lobby" class="hidden my-auto py-3">
+            <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                <!-- Left / Center: Create or Join Room Card -->
+                <div class="md:col-span-7 digital-flashcard p-5 sm:p-6 anim-card-flip">
+                    <div class="flex items-center justify-between border-b border-cyan-500/30 pb-2.5 mb-4">
+                        <span class="font-pixel text-[10px] text-cyan-300">WIFI SONAR NETWORK</span>
+                        <button id="btn-lobby-back" type="button" class="font-pixel text-[8px] text-rose-300 hover:text-white px-2 py-1 border border-rose-500/60">
+                            &lt; SURFACE
+                        </button>
+                    </div>
+
+                    <!-- Diver Callsign Input -->
+                    <div class="mb-4">
+                        <label for="player-name-input" class="block font-pixel text-[8px] text-slate-400 mb-1.5">YOUR DIVER CALLSIGN</label>
+                        <input
+                            id="player-name-input"
+                            type="text"
+                            maxlength="14"
+                            placeholder="DIVER-01"
+                            class="w-full px-3 py-2 bg-slate-950/90 border border-cyan-500/70 focus:border-amber-300 focus:outline-none text-white text-xl tracking-wider uppercase"
+                        />
+                    </div>
+
+                    <!-- Setup View (Before joining/creating a room) -->
+                    <div id="lobby-setup-view" class="space-y-4">
+                        <!-- Create Room Box -->
+                        <div class="p-3.5 bg-slate-950/80 border border-cyan-500/40">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="font-pixel text-[9px] text-amber-300">HOST NEW EXPEDITION</span>
+                                <!-- Public / Private Room Toggle -->
+                                <button id="btn-toggle-visibility" type="button" class="px-2.5 py-1 font-pixel text-[8px] bg-emerald-950 text-emerald-300 border border-emerald-400">
+                                    PUBLIC ROOM
+                                </button>
+                            </div>
+                            <button id="btn-create-room" type="button" class="descent-btn w-full py-3 px-4 text-[10px]">
+                                + HOST ROOM
+                            </button>
+                        </div>
+
+                        <!-- Join by 5-Digit Code Box -->
+                        <div class="p-3.5 bg-slate-950/80 border border-cyan-500/40">
+                            <div class="font-pixel text-[9px] text-cyan-300 mb-2.5">JOIN BY 5-DIGIT CODE</div>
+                            <div class="flex gap-2">
+                                <input
+                                    id="join-code-input"
+                                    type="text"
+                                    inputmode="numeric"
+                                    maxlength="5"
+                                    placeholder="00000"
+                                    class="w-36 px-3 py-2 bg-slate-950 border border-cyan-400 focus:border-rose-400 focus:outline-none text-center font-pixel text-sm text-amber-300 tracking-widest"
+                                />
+                                <button id="btn-join-room" type="button" class="pixel-btn flex-1 py-2.5 px-3 bg-cyan-950 text-cyan-200 text-[10px]">
+                                    JOIN ROOM
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Active Room Staging View (Once inside a room) -->
+                    <div id="lobby-room-view" class="hidden space-y-4">
+                        <div class="p-3.5 bg-slate-950/90 border border-amber-400/70 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <div class="font-pixel text-[8px] text-slate-400">5-DIGIT ROOM CODE</div>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span id="room-code-display" class="font-pixel text-xl sm:text-2xl text-amber-300 tracking-widest">-----</span>
+                                    <button id="btn-copy-room-code" type="button" class="px-2 py-1 bg-slate-900 border border-cyan-500/60 font-pixel text-[7px] text-cyan-200 hover:border-white">
+                                        COPY
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div id="room-role-badge" class="font-pixel text-[8px] text-cyan-300 mb-1">HOST</div>
+                                <button id="btn-room-visibility-live" type="button" class="px-2.5 py-1 font-pixel text-[8px] bg-emerald-950 text-emerald-300 border border-emerald-400">
+                                    PUBLIC
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Connected Players Roster -->
+                        <div>
+                            <div class="flex items-center justify-between font-pixel text-[8px] text-slate-400 mb-2">
+                                <span>DIVERS IN SUBMERSIBLE</span>
+                                <span id="room-player-count" class="text-cyan-300">1 DIVER</span>
+                            </div>
+                            <div id="lobby-player-list" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+                        </div>
+
+                        <!-- Host Start Control vs Guest Waiting Status -->
+                        <div id="host-controls" class="space-y-2">
+                            <button id="btn-host-start-match" type="button" class="descent-btn w-full py-3.5 px-4 text-[10px] sm:text-xs">
+                                &#9660; START DIVE FOR ALL &#9660;
+                            </button>
+                        </div>
+                        <div id="guest-waiting-msg" class="hidden p-3 bg-slate-950/90 border border-cyan-500/40 text-center font-pixel text-[9px] text-cyan-300 animate-pulse">
+                            WAITING FOR HOST TO START DESCENT...
+                        </div>
+
+                        <button id="btn-leave-room" type="button" class="w-full py-2 font-pixel text-[8px] text-rose-300 hover:text-white border border-rose-500/40">
+                            LEAVE ROOM
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Side: QUICK JOIN PUBLIC ROOMS PANEL -->
+                <aside class="md:col-span-5 digital-flashcard p-4 sm:p-5 anim-slide-right">
+                    <div class="flex items-center justify-between border-b border-cyan-500/30 pb-2 mb-3">
+                        <span class="font-pixel text-[9px] text-emerald-300">QUICK JOIN // WIFI</span>
+                        <span class="w-2 h-2 bg-emerald-400 animate-pulse inline-block"></span>
+                    </div>
+                    <p class="text-base text-slate-300 leading-tight mb-3">
+                        Public rooms on your local WiFi appear below. Private rooms stay hidden.
+                    </p>
+                    <div id="quick-join-list" class="space-y-2 min-h-[160px] max-h-72 overflow-y-auto pr-1">
+                        <div class="p-4 border border-dashed border-slate-700 text-center font-pixel text-[8px] text-slate-500">
+                            SCANNING LOCAL WIFI FOR PUBLIC ROOMS...
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- SCREEN 2: ACTIVE GAMEPLAY WITH DIGITAL FLASHCARD PROMPT         -->
+        <!-- =============================================================== -->
+        <section id="screen-game" class="hidden flex-1 flex flex-col justify-between py-3">
+            <!-- Compact Top HUD Pill -->
+            <div class="flex items-center justify-between gap-3 max-w-md mx-auto w-full px-3 py-2 bg-slate-950/85 border border-cyan-500/60 anim-fade-down">
+                <div class="flex items-center gap-2.5">
+                    <span id="question-counter" class="font-pixel text-[10px] text-cyan-300">01/07</span>
+                    <div id="progress-dots" class="flex gap-1"></div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="font-pixel text-[8px] text-slate-400">DEPTH PTS</span>
+                    <span id="live-score" class="font-pixel text-xs text-amber-300">0</span>
+                </div>
+            </div>
+
+            <!-- Live Online Crew Depth Ticker (Visible in Online Mode) -->
+            <div id="online-hud-strip" class="hidden max-w-md mx-auto w-full px-3 py-1.5 bg-slate-950/85 border border-emerald-500/50 flex items-center justify-between gap-2 text-xs">
+                <span id="online-hud-room" class="font-pixel text-[8px] text-emerald-300">ROOM #-----</span>
+                <span id="online-hud-status" class="font-pixel text-[8px] text-cyan-200">1/1 SUBMITTED</span>
+            </div>
+
+            <!-- DIGITAL FLASHCARD PROMPT (Compact, crisp digital index card) -->
+            <div id="question-panel" class="digital-flashcard max-w-md w-full mx-auto my-auto p-5 sm:p-6 anim-card-flip">
+                <!-- Flashcard Top Header Strip -->
+                <div class="flex items-center justify-between border-b border-cyan-500/30 pb-2.5 mb-4">
+                    <span id="question-category" class="font-pixel text-[9px] text-cyan-300 tracking-wider uppercase anim-slide-left">
+                        CATEGORY
+                    </span>
+                    <div class="flex items-center gap-3 anim-slide-right">
+                        <span id="question-timer" class="font-pixel text-[9px] text-amber-300">30S</span>
+                        <span id="flashcard-num" class="font-pixel text-[8px] text-slate-400">
+                            CARD #01
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Timer Progress Bar -->
+                <div class="w-full h-1 bg-slate-900 mb-4 overflow-hidden">
+                    <div id="question-timer-bar" class="h-full bg-cyan-400 transition-all duration-200" style="width: 100%"></div>
+                </div>
+
+                <!-- Flashcard Question Body -->
+                <div class="min-h-[84px] flex items-center justify-center text-center px-2 mb-5">
+                    <h2 id="question-text" class="font-pixel text-sm sm:text-base text-white leading-relaxed">
+                        AI writing prompt...
+                    </h2>
+                </div>
+
+                <!-- Flashcard Answer Input Slot -->
+                <form id="answer-form" class="space-y-3">
+                    <input
+                        id="answer-input"
+                        type="text"
+                        autocomplete="off"
+                        placeholder="ENTER RESPONSE..."
+                        class="w-full px-3.5 py-2.5 bg-slate-950/90 border border-cyan-400 focus:border-rose-400 focus:outline-none text-center text-white placeholder-slate-500 text-2xl tracking-wider transition-colors"
+                    />
+                    <button
+                        id="btn-submit-answer"
+                        type="submit"
+                        class="descent-btn w-full py-3 px-4 text-[10px] sm:text-xs flex items-center justify-center gap-3"
+                    >
+                        <span>&#9660;</span>
+                        <span>DROP RESPONSE</span>
+                        <span>&#9660;</span>
+                    </button>
+                </form>
+
+                <!-- AI Scanning State inside Flashcard -->
+                <div id="judging-state" class="hidden py-5 text-center space-y-2 anim-pop">
+                    <div class="font-pixel text-[10px] text-cyan-300 animate-pulse">SCANNING SONAR...</div>
+                    <p class="text-lg text-slate-300">Calculating crowd rarity...</p>
+                </div>
+
+                <!-- Online Waiting For Other Divers State -->
+                <div id="online-round-wait" class="hidden py-5 text-center space-y-2 anim-pop">
+                    <div class="font-pixel text-[10px] text-emerald-300 animate-pulse">LOCKED IN!</div>
+                    <p id="online-wait-detail" class="text-lg text-slate-200">Waiting for other divers on WiFi...</p>
+                </div>
+            </div>
+
+            <!-- Round Result Reveal Flashcard (Appears once dive & rank splash complete) -->
+            <div id="result-card" class="hidden digital-flashcard max-w-md w-full mx-auto my-auto p-5 anim-card-flip">
+                <div class="flex items-center justify-between border-b border-cyan-500/30 pb-2.5 mb-3">
+                    <span id="result-tier-badge" class="px-2.5 py-1 font-pixel text-[9px] uppercase anim-slide-left"></span>
+                    <span id="result-points-badge" class="font-pixel text-[10px] text-amber-300 anim-slide-right"></span>
+                </div>
+
+                <div class="text-center my-2 anim-pop">
+                    <div id="result-user-answer" class="text-2xl font-bold text-white"></div>
+                    <div id="result-metrics" class="font-pixel text-[8px] text-cyan-300/80 mt-1"></div>
+                </div>
+
+                <p id="result-explanation" class="mt-3 text-lg text-slate-200 text-center leading-snug anim-fade-up"></p>
+
+                <button
+                    id="btn-next-question"
+                    type="button"
+                    class="descent-btn w-full mt-4 py-3 px-4 text-[10px] flex items-center justify-center gap-2"
+                >
+                    <span>&#9650;</span>
+                    <span>NEXT CARD</span>
+                    <span>&#9650;</span>
+                </button>
+            </div>
+
+            <div class="h-2"></div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- SCREEN 3: FINAL GRADE & SONAR EXPEDITION LOG                    -->
+        <!-- =============================================================== -->
+        <section id="screen-final" class="hidden my-auto py-3">
+            <div class="digital-flashcard p-5 sm:p-7 max-w-xl mx-auto anim-card-flip">
+                <!-- SOLO MODE GRADE HEADER -->
+                <div id="solo-final-header" class="text-center mb-5 anim-fade-down">
+                    <div class="font-pixel text-[9px] text-cyan-300 tracking-widest mb-2">
+                        DESCENT LOG COMPLETE
+                    </div>
+                    <h2 class="font-pixel text-lg sm:text-2xl text-white mb-2">FINAL DIVE GRADE</h2>
+                    <p id="grade-subtitle" class="text-lg text-cyan-200 mb-5"></p>
+
+                    <div class="flex items-center justify-center gap-5 anim-pop">
+                        <div id="final-grade-circle" class="w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center font-pixel text-4xl sm:text-5xl border-2 border-cyan-300 shadow-lg">
+                            S
+                        </div>
+                        <div class="text-left">
+                            <div class="font-pixel text-[8px] text-slate-400">TOTAL DEPTH SCORE</div>
+                            <div class="font-pixel text-xl sm:text-3xl text-white mt-1">
+                                <span id="final-score">0</span>
+                            </div>
+                            <div class="text-base text-slate-400">MAX: 10,500 PTS</div>
+                            <div id="final-krillion-count" class="text-base text-rose-300"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ONLINE MODE TOP 3 PODIUM & RUNNERS-UP HEADER -->
+                <div id="online-podium-header" class="hidden text-center mb-5 anim-fade-down">
+                    <div class="font-pixel text-[9px] text-amber-300 tracking-widest mb-1">
+                        WIFI EXPEDITION STANDINGS
+                    </div>
+                    <h2 class="font-pixel text-lg sm:text-2xl text-white mb-5">TOP 3 PODIUM</h2>
+
+                    <!-- Top 3 Podium Stage (2nd - 1st - 3rd) -->
+                    <div id="podium-stage" class="grid grid-cols-3 gap-2 sm:gap-3 items-end max-w-md mx-auto pt-4 pb-2 px-1"></div>
+
+                    <!-- Runners Up (4th Place and beyond) -->
+                    <div id="runners-up-container" class="hidden mt-4 text-left">
+                        <div class="font-pixel text-[8px] text-slate-400 mb-1.5">RUNNERS-UP</div>
+                        <div id="runners-up-list" class="space-y-1.5"></div>
+                    </div>
+                </div>
+
+                <!-- 7-Question Dive Log -->
+                <div id="final-breakdown" class="space-y-2 max-h-56 overflow-y-auto pr-1 mb-5"></div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 anim-fade-up">
+                    <button
+                        id="btn-copy-results"
+                        type="button"
+                        class="pixel-btn w-full sm:w-auto px-4 py-3 bg-slate-900 text-cyan-200 text-[10px]"
+                    >
+                        COPY LOG
+                    </button>
+                    <button
+                        id="btn-play-again"
+                        type="button"
+                        class="descent-btn w-full sm:w-auto px-6 py-3 text-[10px]"
+                    >
+                        &#9660; DIVE AGAIN &#9660;
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Minimal Footer -->
+        <footer class="text-center font-pixel text-[8px] text-slate-500 py-1">
+            KRILLION AI // KEYLESS CLOUD &amp; WIFI P2P ENGINE
+        </footer>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. RARITY TIERS & CATEGORY POOLS
+        // =========================================================================
+        const TIERS = {
+            PLANKTON: {
+                id: "PLANKTON",
+                label: "PLANKTON",
+                points: 100,
+                depthMeters: 120,
+                cameraStepVh: 22,
+                colorClass: "text-slate-200",
+                badgeClass: "bg-slate-800 text-slate-200 border border-slate-400",
+                subtext: "Common crowd answer // 120m",
+                symbolSvg: '<svg width="56" height="56" viewBox="0 0 14 14" fill="none"><rect x="6" y="2" width="2" height="2" fill="#cbd5e1"/><rect x="4" y="5" width="6" height="4" fill="#94a3b8"/><rect x="3" y="9" width="2" height="3" fill="#cbd5e1"/><rect x="9" y="9" width="2" height="3" fill="#cbd5e1"/></svg>'
+            },
+            SCHOOLER: {
+                id: "SCHOOLER",
+                label: "SCHOOLER",
+                points: 250,
+                depthMeters: 640,
+                cameraStepVh: 40,
+                colorClass: "text-emerald-300",
+                badgeClass: "bg-emerald-950 text-emerald-300 border border-emerald-400",
+                subtext: "Niche reef pick // 640m",
+                symbolSvg: '<svg width="56" height="56" viewBox="0 0 14 14" fill="none"><rect x="2" y="3" width="5" height="3" fill="#34d399"/><rect x="7" y="2" width="2" height="5" fill="#10b981"/><rect x="5" y="8" width="5" height="3" fill="#6ee7b7"/><rect x="10" y="7" width="2" height="5" fill="#34d399"/></svg>'
+            },
+            RARE: {
+                id: "RARE",
+                label: "RARE",
+                points: 500,
+                depthMeters: 1850,
+                cameraStepVh: 64,
+                colorClass: "text-sky-300",
+                badgeClass: "bg-sky-950 text-sky-300 border border-sky-400",
+                subtext: "Uncommon midnight find // 1,850m",
+                symbolSvg: '<svg width="56" height="56" viewBox="0 0 14 14" fill="none"><rect x="6" y="1" width="2" height="2" fill="#7dd3fc"/><rect x="4" y="3" width="6" height="3" fill="#38bdf8"/><rect x="2" y="6" width="10" height="3" fill="#0284c7"/><rect x="4" y="9" width="6" height="3" fill="#38bdf8"/><rect x="6" y="12" width="2" height="1" fill="#bae6fd"/></svg>'
+            },
+            DEEP_CUT: {
+                id: "DEEP_CUT",
+                label: "DEEP CUT",
+                points: 850,
+                depthMeters: 4250,
+                cameraStepVh: 98,
+                colorClass: "text-purple-300",
+                badgeClass: "bg-purple-950 text-purple-300 border border-purple-400",
+                subtext: "Abyssal specialist // 4,250m",
+                symbolSvg: '<svg width="56" height="56" viewBox="0 0 14 14" fill="none"><rect x="3" y="2" width="8" height="2" fill="#d8b4fe"/><rect x="2" y="4" width="10" height="4" fill="#a855f7"/><rect x="4" y="8" width="6" height="3" fill="#7e22ce"/><rect x="6" y="11" width="2" height="2" fill="#f3e8ff"/></svg>'
+            },
+            KRILLION: {
+                id: "KRILLION",
+                label: "ONE IN A KRILLION",
+                points: 1500,
+                depthMeters: 10924,
+                cameraStepVh: 138,
+                colorClass: "text-rose-300",
+                badgeClass: "bg-rose-950 text-rose-300 border border-rose-400",
+                subtext: "Hadal floor legend // 10,924m",
+                symbolSvg: '<svg width="64" height="56" viewBox="0 0 16 14" fill="none"><rect x="5" y="2" width="6" height="2" fill="#fda4af"/><rect x="3" y="4" width="10" height="4" fill="#fb7185"/><rect x="2" y="8" width="12" height="2" fill="#f43f5e"/><rect x="4" y="10" width="2" height="3" fill="#fecdd3"/><rect x="7" y="10" width="2" height="3" fill="#fecdd3"/><rect x="10" y="10" width="2" height="3" fill="#fecdd3"/></svg>'
+            }
+        };
+
+        const PROMPT_TOPICS = [
+            {
+                category: "MARINE BIOLOGY",
+                fallbackPrompts: [
+                    "Name a deep-sea creature that produces bioluminescence",
+                    "Name an ocean invertebrate without a backbone",
+                    "Name a species of shark other than Great White"
+                ],
+                commonWords: ["jellyfish", "anglerfish", "octopus", "squid", "crab", "lobster", "starfish", "hammerhead", "tiger shark", "whale shark"]
+            },
+            {
+                category: "ASTRONOMY",
+                fallbackPrompts: [
+                    "Name a moon in our solar system other than Earth's Moon",
+                    "Name a named constellation visible in the night sky",
+                    "Name a famous space telescope or planetary probe"
+                ],
+                commonWords: ["europa", "titan", "io", "ganymede", "phobos", "orion", "ursa major", "big dipper", "cassiopeia", "hubble", "james webb", "voyager"]
+            },
+            {
+                category: "MUSIC & SOUND",
+                fallbackPrompts: [
+                    "Name an acoustic percussion instrument",
+                    "Name a woodwind or brass instrument",
+                    "Name a music genre that originated before 1980"
+                ],
+                commonWords: ["drum", "drums", "tambourine", "xylophone", "marimba", "flute", "clarinet", "trumpet", "saxophone", "jazz", "blues", "rock", "disco", "funk"]
+            },
+            {
+                category: "CULINARY ARTS",
+                fallbackPrompts: [
+                    "Name a fermented food or beverage from around the world",
+                    "Name a culinary herb or spice derived from a seed or bark",
+                    "Name a traditional pasta shape"
+                ],
+                commonWords: ["kimchi", "sauerkraut", "yogurt", "kombucha", "miso", "cinnamon", "cumin", "nutmeg", "coriander", "spaghetti", "penne", "fusilli", "ravioli", "macaroni"]
+            },
+            {
+                category: "CHEMISTRY & EARTH",
+                fallbackPrompts: [
+                    "Name a chemical element with an atomic number under 30",
+                    "Name a naturally occurring mineral or gemstone",
+                    "Name a type of cloud formation or weather phenomenon"
+                ],
+                commonWords: ["oxygen", "carbon", "iron", "gold", "helium", "hydrogen", "nitrogen", "quartz", "diamond", "ruby", "emerald", "sapphire", "cumulus", "cirrus", "tornado", "hurricane"]
+            },
+            {
+                category: "MYTHOLOGY & LORE",
+                fallbackPrompts: [
+                    "Name a mythical creature from ancient folklore",
+                    "Name a deity from Norse, Egyptian, or Greek mythology",
+                    "Name a legendary artifact or enchanted weapon from myth"
+                ],
+                commonWords: ["dragon", "phoenix", "unicorn", "griffin", "minotaur", "zeus", "thor", "odin", "anubis", "ra", "poseidon", "excalibur", "mjolnir"]
+            },
+            {
+                category: "SPORTS & GAMES",
+                fallbackPrompts: [
+                    "Name an Olympic sport that does not use a ball",
+                    "Name a classic board game invented before 1990",
+                    "Name a chess piece or traditional playing card rank"
+                ],
+                commonWords: ["swimming", "fencing", "archery", "gymnastics", "judo", "rowing", "chess", "monopoly", "scrabble", "risk", "clue", "knight", "bishop", "rook", "queen", "king"]
+            },
+            {
+                category: "INVENTIONS & TECH",
+                fallbackPrompts: [
+                    "Name an invention from the 19th century",
+                    "Name a programming language or early computer system",
+                    "Name a navigation tool used by sailors before GPS"
+                ],
+                commonWords: ["telephone", "lightbulb", "telegraph", "camera", "phonograph", "python", "java", "c", "javascript", "basic", "cobol", "compass", "sextant", "astrolabe"]
+            },
+            {
+                category: "ZOOLOGY",
+                fallbackPrompts: [
+                    "Name a flightless bird species",
+                    "Name a nocturnal mammal",
+                    "Name a venomous reptile or amphibian"
+                ],
+                commonWords: ["penguin", "ostrich", "emu", "kiwi", "bat", "owl", "raccoon", "opossum", "hedgehog", "cobra", "rattlesnake", "viper", "komodo dragon"]
+            },
+            {
+                category: "WORLD GEOGRAPHY",
+                fallbackPrompts: [
+                    "Name a major mountain range on any continent",
+                    "Name a desert outside of Africa",
+                    "Name a sea or strait connected to the ocean"
+                ],
+                commonWords: ["andes", "rockies", "himalayas", "alps", "ural", "mojave", "gobi", "atacama", "outback", "mediterranean", "red sea", "bering strait", "gibraltar"]
+            }
+        ];
+
+        // =========================================================================
+        // 2. KEYLESS CLOUD AI PROMPT WRITER & RARITY JUDGE
+        // =========================================================================
+        class KrillionCloudJudge {
+            constructor() {
+                this.ready = false;
+                this.fallbackMode = false;
+                this.usedPrompts = new Set();
+                try {
+                    const saved = JSON.parse(localStorage.getItem("krillion_used_prompts_v3") || "[]");
+                    saved.forEach((p) => this.usedPrompts.add(p));
+                } catch (e) {}
+            }
+
+            saveUsedPrompt(promptText) {
+                this.usedPrompts.add(promptText);
+                try {
+                    const arr = Array.from(this.usedPrompts).slice(-60);
+                    localStorage.setItem("krillion_used_prompts_v3", JSON.stringify(arr));
+                } catch (e) {}
+            }
+
+            async init(onProgress) {
+                let pct = 15;
+                if (onProgress) onProgress(pct, "Connecting");
+                const stepTimer = setInterval(() => {
+                    if (pct < 85) {
+                        pct += 18;
+                        if (onProgress) onProgress(pct, "Calibrating");
+                    }
+                }, 140);
+
+                try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 3200);
+                    const res = await fetch("https://text.pollinations.ai/Reply%20OK", {
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+                    this.fallbackMode = !res.ok;
+                } catch (e) {
+                    this.fallbackMode = true;
+                }
+
+                clearInterval(stepTimer);
+                this.ready = true;
+                if (onProgress) onProgress(100, "Ready");
+            }
+
+            async generatePrompt(topicObj) {
+                const topic = topicObj || PROMPT_TOPICS[Math.floor(Math.random() * PROMPT_TOPICS.length)];
+
+                if (!this.fallbackMode) {
+                    try {
+                        const seed = Math.floor(Math.random() * 999999);
+                        const instruction =
+                            "Write one concise trivia prompt starting with 'Name a' or 'Name an' in the category of " +
+                            topic.category +
+                            ". Never ask for world capital cities. Keep it under 12 words, no quotes, no numbering. Seed:" +
+                            seed;
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 3800);
+                        const res = await fetch(
+                            "https://text.pollinations.ai/" + encodeURIComponent(instruction),
+                            { signal: controller.signal }
+                        );
+                        clearTimeout(timeoutId);
+                        if (res.ok) {
+                            let text = (await res.text()).trim();
+                            text = text.replace(/^["'\d.\-\s]+|["'\s]+$/g, "").split("\n")[0].trim();
+                            const lower = text.toLowerCase();
+                            if (
+                                text.length >= 12 &&
+                                text.length <= 95 &&
+                                !lower.includes("capital") &&
+                                !this.usedPrompts.has(text)
+                            ) {
+                                this.saveUsedPrompt(text);
+                                return { category: topic.category, prompt: text, topic };
+                            }
+                        }
+                    } catch (e) {
+                        // Fall back cleanly to local curated prompt pool
+                    }
+                }
+
+                const unused = topic.fallbackPrompts.filter((p) => !this.usedPrompts.has(p));
+                const pool = unused.length > 0 ? unused : topic.fallbackPrompts;
+                const chosen = pool[Math.floor(Math.random() * pool.length)];
+                this.saveUsedPrompt(chosen);
+                return { category: topic.category, prompt: chosen, topic };
+            }
+
+            heuristicEvaluate(questionObj, rawAnswer) {
+                const clean = rawAnswer.trim();
+                const lower = clean.toLowerCase();
+
+                if (clean.length < 2 || /^[^a-zA-Z0-9]+$/.test(clean)) {
+                    return {
+                        valid: false,
+                        reason: "INVALID RESPONSE: ENTER A REAL WORD OR PHRASE!"
+                    };
+                }
+                if (/(.)\1{4,}/.test(lower) || /^(asdf|qwerty|idk|none|nothing|test|aaa|zzz)$/i.test(lower)) {
+                    return {
+                        valid: false,
+                        reason: "SONAR REJECTED GIBBERISH OR PLACEHOLDER!"
+                    };
+                }
+                const promptWords = questionObj.prompt
+                    .toLowerCase()
+                    .replace(/[^a-z0-9\s]/g, "")
+                    .split(/\s+/)
+                    .filter((w) => w.length > 3 && w !== "name");
+                if (promptWords.length > 0 && promptWords.every((w) => lower === w)) {
+                    return {
+                        valid: false,
+                        reason: "DO NOT JUST REPEAT THE PROMPT WORD!"
+                    };
+                }
+
+                const commonList = (questionObj.topic && questionObj.topic.commonWords) || [];
+                const isTopOfMind = commonList.some(
+                    (c) => lower === c || lower.includes(c) || c.includes(lower)
+                );
+
+                let rarityScore = 0;
+                if (isTopOfMind) {
+                    rarityScore = 15 + Math.floor(Math.random() * 22);
+                } else {
+                    const lengthBonus = Math.min(28, clean.length * 1.8);
+                    const multiWordBonus = clean.includes(" ") ? 14 : 0;
+                    const jitter = Math.floor(Math.random() * 35);
+                    rarityScore = Math.min(99, Math.round(38 + lengthBonus + multiWordBonus + jitter));
+                }
+
+                let tierKey = "PLANKTON";
+                if (rarityScore >= 90) tierKey = "KRILLION";
+                else if (rarityScore >= 75) tierKey = "DEEP_CUT";
+                else if (rarityScore >= 56) tierKey = "RARE";
+                else if (rarityScore >= 36) tierKey = "SCHOOLER";
+
+                const crowdPct = Math.max(1, Math.min(88, Math.round(100 - rarityScore)));
+                const explanations = {
+                    PLANKTON: "Everyone on the boat thought of this right away.",
+                    SCHOOLER: "A solid pick known by an informed school of divers.",
+                    RARE: "Most surface swimmers missed this one!",
+                    DEEP_CUT: "Deep-trench knowledge only a few divers carry.",
+                    KRILLION: "Uncharted abyssal brilliance—virtually nobody else said this!"
+                };
+
+                return {
+                    valid: true,
+                    tierKey,
+                    crowdPct,
+                    explanation: explanations[tierKey]
+                };
+            }
+
+            async evaluate(questionObj, rawAnswer) {
+                const baseCheck = this.heuristicEvaluate(questionObj, rawAnswer);
+                if (!baseCheck.valid) return baseCheck;
+
+                if (!this.fallbackMode) {
+                    try {
+                        const judgePrompt =
+                            'Judge this trivia answer. Prompt: "' +
+                            questionObj.prompt +
+                            '". Player Answer: "' +
+                            rawAnswer.trim() +
+                            '". Reply ONLY with valid JSON: {"valid":true,"tier":"PLANKTON|SCHOOLER|RARE|DEEP_CUT|KRILLION","crowdPct":25,"reason":"short 10-word note"}';
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 3800);
+                        const res = await fetch(
+                            "https://text.pollinations.ai/" + encodeURIComponent(judgePrompt),
+                            { signal: controller.signal }
+                        );
+                        clearTimeout(timeoutId);
+                        if (res.ok) {
+                            const rawText = await res.text();
+                            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+                            if (jsonMatch) {
+                                const parsed = JSON.parse(jsonMatch[0]);
+                                if (parsed.valid === false) {
+                                    return {
+                                        valid: false,
+                                        reason: (parsed.reason || "OFF-TOPIC RESPONSE!").toUpperCase()
+                                    };
+                                }
+                                if (parsed.tier && TIERS[parsed.tier]) {
+                                    return {
+                                        valid: true,
+                                        tierKey: parsed.tier,
+                                        crowdPct: Math.max(1, Math.min(95, Number(parsed.crowdPct) || baseCheck.crowdPct)),
+                                        explanation: parsed.reason || baseCheck.explanation
+                                    };
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        // Fall back to local rarity calculation
+                    }
+                }
+
+                return baseCheck;
+            }
+        }
+
+        const judge = new KrillionCloudJudge();
+
+        // =========================================================================
+        // 3. DOM REFERENCES & GAME STATE
+        // =========================================================================
+        const btnStart = document.getElementById("btn-start-game");
+        const btnPlayOnline = document.getElementById("btn-play-online");
+        const screenIntro = document.getElementById("screen-intro");
+        const screenOnlineLobby = document.getElementById("screen-online-lobby");
+        const screenGame = document.getElementById("screen-game");
+        const screenFinal = document.getElementById("screen-final");
+        const questionPanel = document.getElementById("question-panel");
+        const resultCard = document.getElementById("result-card");
+        const answerForm = document.getElementById("answer-form");
+        const answerInput = document.getElementById("answer-input");
+        const btnSubmitAnswer = document.getElementById("btn-submit-answer");
+        const judgingState = document.getElementById("judging-state");
+        const onlineRoundWait = document.getElementById("online-round-wait");
+        const divingCapsule = document.getElementById("diving-capsule");
+        const oceanWorld = document.getElementById("ocean-world");
+        const howtoPanel = document.getElementById("howto-panel");
+
+        const state = {
+            questions: [],
+            topicQueue: [],
+            currentIndex: 0,
+            totalScore: 0,
+            cumulativeDepthMeters: 0,
+            cumulativeCameraVh: 0,
+            history: [],
+            isEvaluating: false,
+            timerInterval: null,
+            timeLeft: 30
+        };
+
+        // =========================================================================
+        // 4. UI HELPERS, OCEAN CAMERA, TIMERS & GAMEPLAY FLOW
+        // =========================================================================
+        let toastTimeout = null;
+        function showToast(msg) {
+            const box = document.getElementById("toast-box");
+            const text = document.getElementById("toast-message");
+            text.textContent = msg;
+            box.classList.remove("hidden");
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add("hidden");
+            }, 3400);
+        }
+
+        document.getElementById("toast-close").addEventListener("click", () => {
+            document.getElementById("toast-box").classList.add("hidden");
+        });
+
+        document.getElementById("btn-how-to-play").addEventListener("click", () => {
+            howtoPanel.classList.toggle("hidden");
+        });
+        document.getElementById("btn-inline-howto").addEventListener("click", () => {
+            howtoPanel.classList.toggle("hidden");
+        });
+        document.getElementById("btn-close-howto").addEventListener("click", () => {
+            howtoPanel.classList.add("hidden");
+        });
+
+        function triggerInvalidFeedback(reason) {
+            const vig = document.getElementById("red-vignette");
+            vig.classList.remove("anim-red-vignette");
+            void vig.offsetWidth;
+            vig.classList.add("anim-red-vignette");
+
+            questionPanel.classList.remove("anim-screen-shake");
+            void questionPanel.offsetWidth;
+            questionPanel.classList.add("anim-screen-shake");
+
+            showToast(reason || "NOT A VALID OPTION! TRY AGAIN!");
+        }
+
+        function setOceanCameraDepth(vhOffset) {
+            const clamped = Math.max(0, Math.min(640, vhOffset));
+            oceanWorld.style.transform = "translateY(-" + clamped + "vh)";
+        }
+
+        function spawnPixelBubbles() {
+            const layer = document.getElementById("bubbles-layer");
+            if (!layer) return;
+            layer.innerHTML = "";
+            for (let i = 0; i < 28; i++) {
+                const b = document.createElement("div");
+                b.className = "pixel-bubble";
+                b.style.left = Math.floor(Math.random() * 96 + 2) + "%";
+                b.style.top = Math.floor(Math.random() * 88 + 10) + "%";
+                const size = Math.random() > 0.6 ? 8 : 5;
+                b.style.width = size + "px";
+                b.style.height = size + "px";
+                b.style.animationDuration = (6 + Math.random() * 8).toFixed(1) + "s";
+                b.style.animationDelay = "-" + (Math.random() * 8).toFixed(1) + "s";
+                layer.appendChild(b);
+            }
+        }
+
+        function animateDepthCounter(el, startMeters, endMeters, durationMs) {
+            const startTime = performance.now();
+            function tick(now) {
+                const t = Math.min(1, (now - startTime) / durationMs);
+                const eased = 1 - Math.pow(1 - t, 3);
+                const current = Math.round(startMeters + (endMeters - startMeters) * eased);
+                el.textContent = current.toLocaleString() + "m";
+                if (t < 1) requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        }
+
+        function showRankSplash(tierObj) {
+            return new Promise((resolve) => {
+                const overlay = document.getElementById("rank-splash-overlay");
+                const symbolEl = document.getElementById("rank-splash-symbol");
+                const titleEl = document.getElementById("rank-splash-title");
+                const subEl = document.getElementById("rank-splash-sub");
+
+                symbolEl.innerHTML = tierObj.symbolSvg;
+                titleEl.className = "font-pixel text-base sm:text-xl tracking-wider mb-2 " + tierObj.colorClass;
+                titleEl.textContent = tierObj.label;
+                subEl.textContent = "+" + tierObj.points + " PTS // " + tierObj.subtext;
+
+                overlay.classList.remove("hidden");
+                const card = document.getElementById("rank-splash-card");
+                card.classList.remove("anim-rank-splash");
+                void card.offsetWidth;
+                card.classList.add("anim-rank-splash");
+
+                setTimeout(() => {
+                    overlay.classList.add("hidden");
+                    resolve();
+                }, 2000);
+            });
+        }
+
+        function renderProgressDots() {
+            const dotsEl = document.getElementById("progress-dots");
+            dotsEl.innerHTML = "";
+            for (let i = 0; i < 7; i++) {
+                const dot = document.createElement("span");
+                if (i < state.history.length) {
+                    dot.className = "w-2.5 h-2.5 bg-cyan-400 inline-block";
+                } else if (i === state.currentIndex) {
+                    dot.className = "w-2.5 h-2.5 bg-amber-300 inline-block animate-pulse";
+                } else {
+                    dot.className = "w-2.5 h-2.5 bg-slate-800 border border-slate-600 inline-block";
+                }
+                dotsEl.appendChild(dot);
+            }
+        }
+
+        function stopQuestionTimer() {
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+        }
+
+        function startQuestionTimer() {
+            stopQuestionTimer();
+            state.timeLeft = 30;
+            const timerText = document.getElementById("question-timer");
+            const timerBar = document.getElementById("question-timer-bar");
+            timerText.textContent = "30S";
+            timerText.className = "font-pixel text-[9px] text-amber-300";
+            timerBar.style.width = "100%";
+            timerBar.className = "h-full bg-cyan-400 transition-all duration-200";
+
+            state.timerInterval = setInterval(() => {
+                state.timeLeft -= 1;
+                const clamped = Math.max(0, state.timeLeft);
+                timerText.textContent = clamped + "S";
+                timerBar.style.width = ((clamped / 30) * 100) + "%";
+
+                if (clamped <= 5) {
+                    timerText.className = "font-pixel text-[9px] text-rose-400 animate-pulse";
+                    timerBar.className = "h-full bg-rose-500 transition-all duration-200";
+                } else if (clamped <= 10) {
+                    timerText.className = "font-pixel text-[9px] text-amber-400";
+                    timerBar.className = "h-full bg-amber-400 transition-all duration-200";
+                }
+
+                if (state.timeLeft <= 0) {
+                    stopQuestionTimer();
+                    handleTimeExpired();
+                }
+            }, 1000);
+        }
+
+        async function handleTimeExpired() {
+            if (state.isEvaluating) return;
+            const typed = answerInput.value.trim();
+            if (typed.length >= 2) {
+                await processAnswerSubmission(typed, true);
+            } else {
+                await processAnswerSubmission("(TIME EXPIRED)", true, true);
+            }
+        }
+
+        function startNewGame() {
+            if (!judge.ready) {
+                showToast("PLEASE WAIT FOR AI SONAR TO FINISH LOADING!");
+                return;
+            }
+            onlineState.active = false;
+            document.getElementById("online-hud-strip").classList.add("hidden");
+            stopQuestionTimer();
+            howtoPanel.classList.add("hidden");
+
+            state.questions = [];
+            state.topicQueue = [...PROMPT_TOPICS].sort(() => Math.random() - 0.5).slice(0, 7);
+            state.currentIndex = 0;
+            state.totalScore = 0;
+            state.cumulativeDepthMeters = 0;
+            state.cumulativeCameraVh = 0;
+            state.history = [];
+            state.isEvaluating = false;
+
+            document.getElementById("live-score").textContent = "0";
+            divingCapsule.classList.add("hidden");
+            setOceanCameraDepth(0);
+
+            screenIntro.classList.add("hidden");
+            screenOnlineLobby.classList.add("hidden");
+            screenFinal.classList.add("hidden");
+            screenGame.classList.remove("hidden");
+
+            renderCurrentQuestion();
+        }
+
+        async function renderCurrentQuestion() {
+            const idx = state.currentIndex;
+            renderProgressDots();
+
+            document.getElementById("question-counter").textContent = "0" + (idx + 1) + "/07";
+            document.getElementById("flashcard-num").textContent = "CARD #0" + (idx + 1);
+
+            resultCard.classList.add("hidden");
+            questionPanel.classList.remove("hidden");
+            judgingState.classList.add("hidden");
+            onlineRoundWait.classList.add("hidden");
+            answerForm.classList.remove("hidden");
+            answerInput.value = "";
+            answerInput.disabled = true;
+            btnSubmitAnswer.disabled = true;
+
+            questionPanel.classList.remove("anim-card-flip");
+            void questionPanel.offsetWidth;
+            questionPanel.classList.add("anim-card-flip");
+
+            let qObj = state.questions[idx];
+            if (!qObj) {
+                document.getElementById("question-category").textContent = "SONAR COMPOSING...";
+                document.getElementById("question-text").textContent = "AI writing prompt...";
+
+                if (onlineState.active && !onlineState.isHost) {
+                    qObj = await onlineManager.waitForHostQuestion(idx);
+                } else {
+                    const topic = state.topicQueue[idx] || PROMPT_TOPICS[idx % PROMPT_TOPICS.length];
+                    qObj = await judge.generatePrompt(topic);
+                    state.questions[idx] = qObj;
+                    if (onlineState.active && onlineState.isHost) {
+                        onlineManager.broadcastQuestion(idx, qObj);
+                    }
+                }
+            }
+
+            document.getElementById("question-category").textContent = qObj.category;
+            document.getElementById("question-text").textContent = qObj.prompt;
+
+            answerInput.disabled = false;
+            btnSubmitAnswer.disabled = false;
+            answerInput.focus();
+            startQuestionTimer();
+        }
+
+        answerForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (state.isEvaluating) return;
+            const raw = answerInput.value.trim();
+            if (!raw) {
+                triggerInvalidFeedback("TYPE AN ANSWER BEFORE DROPPING!");
+                return;
+            }
+            await processAnswerSubmission(raw, false, false);
+        });
+
+        async function processAnswerSubmission(rawAnswer, fromTimeout, forcedEmpty) {
+            state.isEvaluating = true;
+            answerInput.disabled = true;
+            btnSubmitAnswer.disabled = true;
+            answerForm.classList.add("hidden");
+            judgingState.classList.remove("hidden");
+
+            const idx = state.currentIndex;
+            const qObj = state.questions[idx];
+
+            let evalResult;
+            if (forcedEmpty) {
+                evalResult = {
+                    valid: true,
+                    tierKey: "PLANKTON",
+                    crowdPct: 95,
+                    explanation: "Time ran out before a specimen was dropped!",
+                    forcedZero: true
+                };
+            } else {
+                evalResult = await judge.evaluate(qObj, rawAnswer);
+            }
+
+            if (!evalResult.valid && !fromTimeout) {
+                state.isEvaluating = false;
+                judgingState.classList.add("hidden");
+                answerForm.classList.remove("hidden");
+                answerInput.disabled = false;
+                btnSubmitAnswer.disabled = false;
+                answerInput.select();
+                triggerInvalidFeedback(evalResult.reason);
+                return;
+            }
+
+            stopQuestionTimer();
+
+            const tier = evalResult.valid ? TIERS[evalResult.tierKey] : TIERS.PLANKTON;
+            const awardedPoints = evalResult.forcedZero ? 0 : tier.points;
+            const addedMeters = evalResult.forcedZero ? 40 : tier.depthMeters;
+            const addedVh = evalResult.forcedZero ? 14 : tier.cameraStepVh;
+
+            const prevMeters = state.cumulativeDepthMeters;
+            state.totalScore += awardedPoints;
+            state.cumulativeDepthMeters += addedMeters;
+            state.cumulativeCameraVh += addedVh;
+
+            document.getElementById("live-score").textContent = state.totalScore.toLocaleString();
+
+            const record = {
+                round: idx + 1,
+                category: qObj.category,
+                prompt: qObj.prompt,
+                answer: rawAnswer,
+                tier,
+                points: awardedPoints,
+                crowdPct: evalResult.crowdPct || 50,
+                explanation: evalResult.explanation
+            };
+            state.history.push(record);
+
+            // Hide flashcard during ocean plunge
+            questionPanel.classList.add("hidden");
+            judgingState.classList.add("hidden");
+
+            // Position & animate diving capsule cumulatively down the ocean
+            const startTopVh = Math.max(8, state.cumulativeCameraVh - addedVh + 24);
+            const targetTopVh = Math.min(720, state.cumulativeCameraVh + 34);
+
+            divingCapsule.classList.remove("hidden");
+            divingCapsule.classList.add("capsule-wobble");
+            divingCapsule.style.transition = "none";
+            divingCapsule.style.top = startTopVh + "vh";
+            document.getElementById("capsule-label").textContent = '"' + rawAnswer.toUpperCase() + '"';
+
+            const depthReadout = document.getElementById("capsule-depth-readout");
+            animateDepthCounter(depthReadout, prevMeters, state.cumulativeDepthMeters, 2200);
+
+            void divingCapsule.offsetWidth;
+            divingCapsule.style.transition = "top 2.4s cubic-bezier(0.22, 1, 0.36, 1)";
+            divingCapsule.style.top = targetTopVh + "vh";
+            setOceanCameraDepth(state.cumulativeCameraVh);
+
+            await new Promise((r) => setTimeout(r, 2300));
+            await showRankSplash(tier);
+
+            if (onlineState.active) {
+                questionPanel.classList.remove("hidden");
+                answerForm.classList.add("hidden");
+                onlineRoundWait.classList.remove("hidden");
+                await onlineManager.submitRoundResult(idx, record, state.totalScore);
+                onlineRoundWait.classList.add("hidden");
+                questionPanel.classList.add("hidden");
+            }
+
+            // Show round breakdown card
+            const badge = document.getElementById("result-tier-badge");
+            badge.className = "px-2.5 py-1 font-pixel text-[9px] uppercase " + tier.badgeClass;
+            badge.textContent = tier.label;
+
+            document.getElementById("result-points-badge").textContent = "+" + awardedPoints + " PTS";
+            document.getElementById("result-user-answer").textContent = '"' + rawAnswer + '"';
+            document.getElementById("result-metrics").textContent =
+                "DEPTH: " + state.cumulativeDepthMeters.toLocaleString() + "m // CROWD MATCH: ~" + record.crowdPct + "%";
+            document.getElementById("result-explanation").textContent = record.explanation;
+
+            const nextBtn = document.getElementById("btn-next-question");
+            if (onlineState.active && !onlineState.isHost) {
+                nextBtn.disabled = true;
+                nextBtn.innerHTML = "<span>WAITING FOR HOST...</span>";
+            } else {
+                nextBtn.disabled = false;
+                const isLast = state.currentIndex >= 6;
+                nextBtn.innerHTML = isLast
+                    ? "<span>&#9650;</span><span>VIEW FINAL LOG</span><span>&#9650;</span>"
+                    : "<span>&#9650;</span><span>NEXT CARD</span><span>&#9650;</span>";
+            }
+
+            resultCard.classList.remove("hidden");
+            state.isEvaluating = false;
+        }
+
+        document.getElementById("btn-next-question").addEventListener("click", () => {
+            if (onlineState.active && !onlineState.isHost) return;
+            const nextIdx = state.currentIndex + 1;
+            if (nextIdx >= 7) {
+                if (onlineState.active && onlineState.isHost) {
+                    onlineManager.hostFinishMatch();
+                } else {
+                    showFinalScreen();
+                }
+            } else {
+                if (onlineState.active && onlineState.isHost) {
+                    onlineManager.hostAdvanceNextRound(nextIdx);
+                } else {
+                    state.currentIndex = nextIdx;
+                    renderCurrentQuestion();
+                }
+            }
+        });
+
+        function calculateLetterGrade(score) {
+            if (score >= 7500) return { grade: "S", title: "ABYSSAL ORACLE // ONE IN A KRILLION", color: "text-rose-300 border-rose-400 bg-rose-950/80" };
+            if (score >= 5500) return { grade: "A", title: "TRENCH EXPLORER // DEEP DIVER", color: "text-purple-300 border-purple-400 bg-purple-950/80" };
+            if (score >= 3800) return { grade: "B", title: "MIDNIGHT NAVIGATOR // SHARP SONAR", color: "text-sky-300 border-sky-400 bg-sky-950/80" };
+            if (score >= 2200) return { grade: "C", title: "REEF CRUISER // SOLID EXPEDITION", color: "text-emerald-300 border-emerald-400 bg-emerald-950/80" };
+            if (score >= 1000) return { grade: "D", title: "SURFACE DRIFTER // PLAYED IT SAFE", color: "text-amber-300 border-amber-400 bg-amber-950/80" };
+            return { grade: "F", title: "ANCHORED AT DOCK // TRY DEEPER CUTS", color: "text-slate-300 border-slate-500 bg-slate-900/80" };
+        }
+
+        function showFinalScreen() {
+            stopQuestionTimer();
+            divingCapsule.classList.add("hidden");
+            screenGame.classList.add("hidden");
+            screenFinal.classList.remove("hidden");
+
+            const soloHeader = document.getElementById("solo-final-header");
+            const podiumHeader = document.getElementById("online-podium-header");
+
+            if (onlineState.active) {
+                soloHeader.classList.add("hidden");
+                podiumHeader.classList.remove("hidden");
+                renderOnlinePodium();
+            } else {
+                podiumHeader.classList.add("hidden");
+                soloHeader.classList.remove("hidden");
+
+                const gradeObj = calculateLetterGrade(state.totalScore);
+                const circle = document.getElementById("final-grade-circle");
+                circle.textContent = gradeObj.grade;
+                circle.className = "w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center font-pixel text-4xl sm:text-5xl border-2 shadow-lg " + gradeObj.color;
+
+                document.getElementById("grade-subtitle").textContent = gradeObj.title;
+                document.getElementById("final-score").textContent = state.totalScore.toLocaleString();
+
+                const krillHits = state.history.filter((h) => h.tier.id === "KRILLION").length;
+                document.getElementById("final-krillion-count").textContent =
+                    "ONE IN A KRILLION HITS: " + krillHits + " // MAX DEPTH: " + state.cumulativeDepthMeters.toLocaleString() + "m";
+            }
+
+            // Populate 7-round log
+            const breakdown = document.getElementById("final-breakdown");
+            breakdown.innerHTML = "";
+            state.history.forEach((item, i) => {
+                const row = document.createElement("div");
+                row.className = "p-2.5 bg-slate-950/85 border border-cyan-500/35 flex items-center justify-between gap-3 anim-fade-up";
+                row.style.animationDelay = (i * 0.06) + "s";
+
+                const left = document.createElement("div");
+                left.className = "text-left min-w-0";
+
+                const qLine = document.createElement("div");
+                qLine.className = "font-pixel text-[7px] text-slate-400 truncate";
+                qLine.textContent = "0" + item.round + " // " + item.prompt;
+
+                const aLine = document.createElement("div");
+                aLine.className = "text-lg text-white font-bold truncate";
+                aLine.textContent = '"' + item.answer + '"';
+
+                left.appendChild(qLine);
+                left.appendChild(aLine);
+
+                const right = document.createElement("div");
+                right.className = "text-right shrink-0";
+
+                const badge = document.createElement("div");
+                badge.className = "font-pixel text-[8px] " + item.tier.colorClass;
+                badge.textContent = item.tier.label;
+
+                const pts = document.createElement("div");
+                pts.className = "font-pixel text-[8px] text-amber-300 mt-0.5";
+                pts.textContent = "+" + item.points + " PTS";
+
+                right.appendChild(badge);
+                right.appendChild(pts);
+
+                row.appendChild(left);
+                row.appendChild(right);
+                breakdown.appendChild(row);
+            });
+        }
+
+        function renderOnlinePodium() {
+            const sorted = Object.values(onlineState.players).sort((a, b) => (b.score || 0) - (a.score || 0));
+            const podiumStage = document.getElementById("podium-stage");
+            podiumStage.innerHTML = "";
+
+            // Visual podium order: 2nd (left), 1st (center), 3rd (right)
+            const slots = [
+                { rank: 2, player: sorted[1], height: "h-24", color: "border-slate-300 bg-slate-800/90 text-slate-200", medal: "2ND" },
+                { rank: 1, player: sorted[0], height: "h-32", color: "border-amber-300 bg-amber-950/90 text-amber-300", medal: "1ST" },
+                { rank: 3, player: sorted[2], height: "h-20", color: "border-amber-700 bg-orange-950/85 text-amber-500", medal: "3RD" }
+            ];
+
+            slots.forEach((slot, idx) => {
+                const col = document.createElement("div");
+                col.className = "flex flex-col items-center justify-end";
+
+                if (slot.player) {
+                    const nameEl = document.createElement("div");
+                    nameEl.className = "font-pixel text-[8px] sm:text-[9px] text-white truncate max-w-full mb-1";
+                    nameEl.textContent = slot.player.name;
+
+                    const scoreEl = document.createElement("div");
+                    scoreEl.className = "font-pixel text-[8px] text-cyan-300 mb-1.5";
+                    scoreEl.textContent = (slot.player.score || 0).toLocaleString() + " PTS";
+
+                    const pillar = document.createElement("div");
+                    pillar.className =
+                        "w-full " +
+                        slot.height +
+                        " border-2 " +
+                        slot.color +
+                        " flex items-center justify-center font-pixel text-sm sm:text-base podium-pillar";
+                    pillar.style.animationDelay = (idx * 0.14) + "s";
+                    pillar.textContent = slot.medal;
+
+                    col.appendChild(nameEl);
+                    col.appendChild(scoreEl);
+                    col.appendChild(pillar);
+                } else {
+                    const emptyPillar = document.createElement("div");
+                    emptyPillar.className =
+                        "w-full " +
+                        slot.height +
+                        " border border-dashed border-slate-700 bg-slate-950/50 flex items-center justify-center font-pixel text-[9px] text-slate-600";
+                    emptyPillar.textContent = slot.medal;
+                    col.appendChild(emptyPillar);
+                }
+                podiumStage.appendChild(col);
+            });
+
+            const runnersContainer = document.getElementById("runners-up-container");
+            const runnersList = document.getElementById("runners-up-list");
+            runnersList.innerHTML = "";
+
+            if (sorted.length > 3) {
+                runnersContainer.classList.remove("hidden");
+                sorted.slice(3).forEach((p, i) => {
+                    const row = document.createElement("div");
+                    row.className = "px-3 py-1.5 bg-slate-950/85 border border-slate-700 flex items-center justify-between font-pixel text-[8px]";
+                    const left = document.createElement("span");
+                    left.className = "text-slate-300";
+                    left.textContent = "#" + (i + 4) + " " + p.name;
+                    const right = document.createElement("span");
+                    right.className = "text-cyan-300";
+                    right.textContent = (p.score || 0).toLocaleString() + " PTS";
+                    row.appendChild(left);
+                    row.appendChild(right);
+                    runnersList.appendChild(row);
+                });
+            } else {
+                runnersContainer.classList.add("hidden");
+            }
+        }
+
+        function copyShareResults() {
+            const lines = ["KRILLION AI // DIVE REPORT"];
+            if (onlineState.active) {
+                lines.push("ROOM #" + onlineState.roomCode + " // SCORE: " + state.totalScore + " PTS");
+            } else {
+                const gradeObj = calculateLetterGrade(state.totalScore);
+                lines.push("GRADE: " + gradeObj.grade + " // SCORE: " + state.totalScore + " / 10,500 PTS");
+            }
+            state.history.forEach((h) => {
+                lines.push("0" + h.round + ". " + h.answer + " -> " + h.tier.label + " (+" + h.points + ")");
+            });
+
+            const temp = document.createElement("textarea");
+            temp.value = lines.join(String.fromCharCode(10));
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand("copy");
+                showToast("EXPEDITION LOG COPIED TO CLIPBOARD!");
+            } catch (e) {
+                showToast("UNABLE TO COPY LOG.");
+            }
+            document.body.removeChild(temp);
+        }
+
+        // =========================================================================
+        // 5. CANVAS-SAFE MULTIPLAYER MANAGER (BROADCASTCHANNEL + LOCALSTORAGE SYNC)
+        // =========================================================================
+        const onlineState = {
+            active: false,
+            isHost: false,
+            isPublic: true,
+            roomCode: "",
+            myId: "diver-" + Math.random().toString(36).slice(2, 8),
+            myName: "DIVER-" + Math.floor(10 + Math.random() * 89),
+            players: {},
+            publicRooms: {},
+            roundSubmissions: {},
+            questionResolvers: {},
+            roundCompleteResolver: null
+        };
+
+        class WifiMultiplayerManager {
+            constructor() {
+                this.lanChannel = null;
+                this.heartbeatTimer = null;
+                this.pruneTimer = null;
+                this.setupLocalBridge();
+            }
+
+            setupLocalBridge() {
+                if ("BroadcastChannel" in window) {
+                    try {
+                        this.lanChannel = new BroadcastChannel("krillion_ai_room_bus_v2");
+                        this.lanChannel.onmessage = (ev) => {
+                            if (ev && ev.data) {
+                                this.handleBusEnvelope(ev.data);
+                            }
+                        };
+                    } catch (e) {
+                        this.lanChannel = null;
+                    }
+                }
+
+                window.addEventListener("storage", (ev) => {
+                    if (ev.key === "krillion_ai_room_bus_msg" && ev.newValue) {
+                        try {
+                            const envelope = JSON.parse(ev.newValue);
+                            this.handleBusEnvelope(envelope);
+                        } catch (e) {}
+                    }
+                });
+
+                this.pruneTimer = setInterval(() => {
+                    const now = Date.now();
+                    let changed = false;
+                    for (const code of Object.keys(onlineState.publicRooms)) {
+                        if (now - onlineState.publicRooms[code].lastSeen > 6000) {
+                            delete onlineState.publicRooms[code];
+                            changed = true;
+                        }
+                    }
+                    if (changed) this.renderQuickJoinList();
+                }, 2500);
+            }
+
+            postToBus(payload) {
+                const envelope = {
+                    senderId: onlineState.myId,
+                    nonce: Math.random().toString(36).slice(2),
+                    payload
+                };
+                if (this.lanChannel) {
+                    try {
+                        this.lanChannel.postMessage(envelope);
+                    } catch (e) {}
+                }
+                try {
+                    localStorage.setItem("krillion_ai_room_bus_msg", JSON.stringify(envelope));
+                } catch (e) {}
+            }
+
+            handleBusEnvelope(envelope) {
+                if (!envelope || envelope.senderId === onlineState.myId || !envelope.payload) return;
+                const data = envelope.payload;
+                if (!data.type) return;
+
+                if (data.type === "ROOM_BEACON" && data.roomCode) {
+                    if (data.isPublic && !data.inGame) {
+                        onlineState.publicRooms[data.roomCode] = {
+                            roomCode: data.roomCode,
+                            hostName: data.hostName,
+                            playerCount: data.playerCount,
+                            lastSeen: Date.now()
+                        };
+                    } else {
+                        delete onlineState.publicRooms[data.roomCode];
+                    }
+                    this.renderQuickJoinList();
+                    return;
+                }
+
+                if (data.type === "ROOM_CLOSED" && data.roomCode) {
+                    delete onlineState.publicRooms[data.roomCode];
+                    this.renderQuickJoinList();
+                    if (!onlineState.isHost && onlineState.roomCode === data.roomCode) {
+                        showToast("HOST CLOSED THE ROOM!");
+                        this.leaveRoom();
+                    }
+                    return;
+                }
+
+                if (data.type === "SCAN_REQUEST" && onlineState.isHost && onlineState.roomCode) {
+                    this.emitBeacon();
+                    return;
+                }
+
+                if (data.roomCode && data.roomCode !== onlineState.roomCode) return;
+
+                if (onlineState.isHost) {
+                    this.handleHostMessage(data);
+                } else {
+                    this.handleClientMessage(data);
+                }
+            }
+
+            emitBeacon() {
+                if (!onlineState.isHost || !onlineState.roomCode) return;
+                this.postToBus({
+                    type: "ROOM_BEACON",
+                    roomCode: onlineState.roomCode,
+                    hostName: onlineState.myName,
+                    playerCount: Object.keys(onlineState.players).length,
+                    isPublic: onlineState.isPublic,
+                    inGame: onlineState.active
+                });
+            }
+
+            scanForRooms() {
+                this.postToBus({ type: "SCAN_REQUEST" });
+                this.renderQuickJoinList();
+            }
+
+            renderQuickJoinList() {
+                const listEl = document.getElementById("quick-join-list");
+                if (!listEl) return;
+                const rooms = Object.values(onlineState.publicRooms).filter(
+                    (r) => r.roomCode !== onlineState.roomCode
+                );
+
+                listEl.innerHTML = "";
+                if (rooms.length === 0) {
+                    const empty = document.createElement("div");
+                    empty.className = "p-4 border border-dashed border-slate-700 text-center font-pixel text-[8px] text-slate-500 leading-relaxed";
+                    empty.textContent = "NO PUBLIC ROOMS OPEN YET. HOST ONE OR OPEN ANOTHER TAB TO JOIN!";
+                    listEl.appendChild(empty);
+                    return;
+                }
+
+                rooms.forEach((room) => {
+                    const card = document.createElement("div");
+                    card.className = "p-2.5 bg-slate-950/90 border border-emerald-500/50 flex items-center justify-between gap-2";
+
+                    const info = document.createElement("div");
+                    const title = document.createElement("div");
+                    title.className = "font-pixel text-[9px] text-amber-300";
+                    title.textContent = "ROOM #" + room.roomCode;
+
+                    const sub = document.createElement("div");
+                    sub.className = "text-sm text-slate-300";
+                    sub.textContent = "HOST: " + room.hostName + " (" + room.playerCount + " DIVERS)";
+
+                    info.appendChild(title);
+                    info.appendChild(sub);
+
+                    const joinBtn = document.createElement("button");
+                    joinBtn.type = "button";
+                    joinBtn.className = "px-2.5 py-1.5 bg-emerald-950 border border-emerald-400 font-pixel text-[8px] text-emerald-200 hover:bg-emerald-900";
+                    joinBtn.textContent = "JOIN";
+                    joinBtn.addEventListener("click", () => {
+                        document.getElementById("join-code-input").value = room.roomCode;
+                        this.joinRoom(room.roomCode);
+                    });
+
+                    card.appendChild(info);
+                    card.appendChild(joinBtn);
+                    listEl.appendChild(card);
+                });
+            }
+
+            syncNameFromInput() {
+                const raw = document.getElementById("player-name-input").value.trim().toUpperCase();
+                if (raw) {
+                    onlineState.myName = raw.slice(0, 14);
+                }
+                if (onlineState.players[onlineState.myId]) {
+                    onlineState.players[onlineState.myId].name = onlineState.myName;
+                    if (onlineState.isHost) {
+                        this.broadcastToClients({ type: "ROSTER_UPDATE", players: onlineState.players });
+                    } else if (onlineState.roomCode) {
+                        this.postToBus({
+                            type: "UPDATE_NAME",
+                            roomCode: onlineState.roomCode,
+                            id: onlineState.myId,
+                            name: onlineState.myName
+                        });
+                    }
+                    this.renderLobbyRoster();
+                }
+            }
+
+            cleanupConnection() {
+                if (this.heartbeatTimer) {
+                    clearInterval(this.heartbeatTimer);
+                    this.heartbeatTimer = null;
+                }
+                if (onlineState.isHost && onlineState.roomCode) {
+                    this.postToBus({ type: "ROOM_CLOSED", roomCode: onlineState.roomCode });
+                } else if (onlineState.roomCode) {
+                    this.postToBus({
+                        type: "LEAVE_HELLO",
+                        roomCode: onlineState.roomCode,
+                        playerId: onlineState.myId
+                    });
+                }
+            }
+
+            createRoom() {
+                this.syncNameFromInput();
+                this.cleanupConnection();
+
+                const code = String(Math.floor(10000 + Math.random() * 90000));
+                onlineState.isHost = true;
+                onlineState.roomCode = code;
+                onlineState.players = {
+                    [onlineState.myId]: { id: onlineState.myId, name: onlineState.myName, isHost: true, score: 0 }
+                };
+
+                this.showActiveRoomUI();
+                this.emitBeacon();
+                this.heartbeatTimer = setInterval(() => this.emitBeacon(), 1800);
+            }
+
+            joinRoom(rawCode) {
+                this.syncNameFromInput();
+                const code = String(rawCode || "").trim();
+                if (!/^\d{5}$/.test(code)) {
+                    showToast("ENTER A VALID 5-DIGIT ROOM CODE!");
+                    return;
+                }
+
+                this.cleanupConnection();
+                onlineState.isHost = false;
+                onlineState.roomCode = code;
+                onlineState.players = {
+                    [onlineState.myId]: { id: onlineState.myId, name: onlineState.myName, isHost: false, score: 0 }
+                };
+
+                let joinedAck = false;
+                const ackWait = setTimeout(() => {
+                    if (!joinedAck && !onlineState.isHost && onlineState.roomCode === code) {
+                        showToast("NO HOST FOUND FOR ROOM #" + code + "!");
+                        this.leaveRoom();
+                    }
+                }, 2200);
+
+                this._onJoinAck = () => {
+                    joinedAck = true;
+                    clearTimeout(ackWait);
+                    this.showActiveRoomUI();
+                };
+
+                this.postToBus({
+                    type: "JOIN_HELLO",
+                    roomCode: code,
+                    player: { id: onlineState.myId, name: onlineState.myName, isHost: false, score: 0 }
+                });
+            }
+
+            handleHostMessage(data) {
+                if (data.type === "JOIN_HELLO" && data.player) {
+                    onlineState.players[data.player.id] = data.player;
+                    this.renderLobbyRoster();
+                    this.broadcastToClients({
+                        type: "ROSTER_UPDATE",
+                        players: onlineState.players,
+                        isPublic: onlineState.isPublic
+                    });
+                    this.emitBeacon();
+                } else if (data.type === "LEAVE_HELLO" && data.playerId) {
+                    delete onlineState.players[data.playerId];
+                    this.renderLobbyRoster();
+                    this.broadcastToClients({
+                        type: "ROSTER_UPDATE",
+                        players: onlineState.players,
+                        isPublic: onlineState.isPublic
+                    });
+                    this.emitBeacon();
+                } else if (data.type === "UPDATE_NAME" && onlineState.players[data.id]) {
+                    onlineState.players[data.id].name = data.name;
+                    this.renderLobbyRoster();
+                    this.broadcastToClients({ type: "ROSTER_UPDATE", players: onlineState.players });
+                } else if (data.type === "ROUND_SUBMIT") {
+                    this.recordPlayerSubmission(data.roundIndex, data.playerId, data.score);
+                }
+            }
+
+            handleClientMessage(data) {
+                if (data.type === "ROSTER_UPDATE") {
+                    onlineState.players = data.players || {};
+                    if (typeof data.isPublic === "boolean") {
+                        onlineState.isPublic = data.isPublic;
+                        this.updateVisibilityButtons();
+                    }
+                    if (this._onJoinAck) {
+                        const cb = this._onJoinAck;
+                        this._onJoinAck = null;
+                        cb();
+                    }
+                    this.renderLobbyRoster();
+                } else if (data.type === "START_MATCH") {
+                    this.beginOnlineGameplay();
+                } else if (data.type === "ROUND_QUESTION") {
+                    state.questions[data.roundIndex] = data.question;
+                    if (onlineState.questionResolvers[data.roundIndex]) {
+                        onlineState.questionResolvers[data.roundIndex](data.question);
+                        delete onlineState.questionResolvers[data.roundIndex];
+                    }
+                } else if (data.type === "SUBMISSION_PROGRESS") {
+                    document.getElementById("online-hud-status").textContent =
+                        data.submittedCount + "/" + data.totalCount + " SUBMITTED";
+                } else if (data.type === "ROUND_ALL_DONE") {
+                    onlineState.players = data.players || onlineState.players;
+                    if (onlineState.roundCompleteResolver) {
+                        onlineState.roundCompleteResolver();
+                        onlineState.roundCompleteResolver = null;
+                    }
+                } else if (data.type === "NEXT_ROUND") {
+                    state.currentIndex = data.roundIndex;
+                    renderCurrentQuestion();
+                } else if (data.type === "FINISH_MATCH") {
+                    onlineState.players = data.players || onlineState.players;
+                    showFinalScreen();
+                }
+            }
+
+            broadcastToClients(payload) {
+                this.postToBus({
+                    ...payload,
+                    roomCode: onlineState.roomCode
+                });
+            }
+
+            showActiveRoomUI() {
+                document.getElementById("lobby-setup-view").classList.add("hidden");
+                document.getElementById("lobby-room-view").classList.remove("hidden");
+                document.getElementById("room-code-display").textContent = onlineState.roomCode;
+                document.getElementById("room-role-badge").textContent = onlineState.isHost ? "HOST CONTROL" : "CREW MEMBER";
+
+                if (onlineState.isHost) {
+                    document.getElementById("host-controls").classList.remove("hidden");
+                    document.getElementById("guest-waiting-msg").classList.add("hidden");
+                    document.getElementById("btn-room-visibility-live").disabled = false;
+                } else {
+                    document.getElementById("host-controls").classList.add("hidden");
+                    document.getElementById("guest-waiting-msg").classList.remove("hidden");
+                    document.getElementById("btn-room-visibility-live").disabled = true;
+                }
+                this.updateVisibilityButtons();
+                this.renderLobbyRoster();
+            }
+
+            leaveRoom() {
+                this.cleanupConnection();
+                this._onJoinAck = null;
+                onlineState.active = false;
+                onlineState.isHost = false;
+                onlineState.roomCode = "";
+                onlineState.players = {};
+                document.getElementById("lobby-room-view").classList.add("hidden");
+                document.getElementById("lobby-setup-view").classList.remove("hidden");
+                this.scanForRooms();
+            }
+
+            toggleVisibility() {
+                if (onlineState.roomCode && !onlineState.isHost) return;
+                onlineState.isPublic = !onlineState.isPublic;
+                this.updateVisibilityButtons();
+                if (onlineState.isHost && onlineState.roomCode) {
+                    this.emitBeacon();
+                    this.broadcastToClients({
+                        type: "ROSTER_UPDATE",
+                        players: onlineState.players,
+                        isPublic: onlineState.isPublic
+                    });
+                }
+            }
+
+            updateVisibilityButtons() {
+                const btns = [
+                    document.getElementById("btn-toggle-visibility"),
+                    document.getElementById("btn-room-visibility-live")
+                ];
+                btns.forEach((b) => {
+                    if (!b) return;
+                    if (onlineState.isPublic) {
+                        b.textContent = "PUBLIC ROOM";
+                        b.className = "px-2.5 py-1 font-pixel text-[8px] bg-emerald-950 text-emerald-300 border border-emerald-400";
+                    } else {
+                        b.textContent = "PRIVATE ROOM";
+                        b.className = "px-2.5 py-1 font-pixel text-[8px] bg-rose-950 text-rose-300 border border-rose-400";
+                    }
+                });
+            }
+
+            renderLobbyRoster() {
+                const list = document.getElementById("lobby-player-list");
+                const countEl = document.getElementById("room-player-count");
+                if (!list) return;
+                const players = Object.values(onlineState.players);
+                countEl.textContent = players.length + (players.length === 1 ? " DIVER" : " DIVERS");
+                list.innerHTML = "";
+
+                players.forEach((p) => {
+                    const row = document.createElement("div");
+                    row.className = "flex items-center justify-between px-3 py-2 bg-slate-950/90 border border-cyan-500/40";
+
+                    const left = document.createElement("span");
+                    left.className = "font-pixel text-[9px] text-white";
+                    left.textContent = p.name + (p.id === onlineState.myId ? " (YOU)" : "");
+
+                    const right = document.createElement("span");
+                    right.className = "font-pixel text-[8px] " + (p.isHost ? "text-amber-300" : "text-cyan-300");
+                    right.textContent = p.isHost ? "HOST" : "READY";
+
+                    row.appendChild(left);
+                    row.appendChild(right);
+                    list.appendChild(row);
+                });
+            }
+
+            hostStartMatch() {
+                if (!onlineState.isHost) return;
+                onlineState.active = true;
+                this.emitBeacon();
+                this.broadcastToClients({ type: "START_MATCH" });
+                this.beginOnlineGameplay();
+            }
+
+            beginOnlineGameplay() {
+                onlineState.active = true;
+                onlineState.roundSubmissions = {};
+                onlineState.questionResolvers = {};
+                for (const pid of Object.keys(onlineState.players)) {
+                    onlineState.players[pid].score = 0;
+                }
+
+                stopQuestionTimer();
+                howtoPanel.classList.add("hidden");
+                state.questions = [];
+                state.topicQueue = [...PROMPT_TOPICS].sort(() => Math.random() - 0.5).slice(0, 7);
+                state.currentIndex = 0;
+                state.totalScore = 0;
+                state.cumulativeDepthMeters = 0;
+                state.cumulativeCameraVh = 0;
+                state.history = [];
+                state.isEvaluating = false;
+
+                document.getElementById("live-score").textContent = "0";
+                const hudStrip = document.getElementById("online-hud-strip");
+                hudStrip.classList.remove("hidden");
+                document.getElementById("online-hud-room").textContent = "ROOM #" + onlineState.roomCode;
+                document.getElementById("online-hud-status").textContent =
+                    "0/" + Object.keys(onlineState.players).length + " SUBMITTED";
+
+                divingCapsule.classList.add("hidden");
+                setOceanCameraDepth(0);
+
+                screenIntro.classList.add("hidden");
+                screenOnlineLobby.classList.add("hidden");
+                screenFinal.classList.add("hidden");
+                screenGame.classList.remove("hidden");
+
+                renderCurrentQuestion();
+            }
+
+            broadcastQuestion(roundIndex, questionObj) {
+                this.broadcastToClients({
+                    type: "ROUND_QUESTION",
+                    roundIndex,
+                    question: questionObj
+                });
+            }
+
+            waitForHostQuestion(roundIndex) {
+                if (state.questions[roundIndex]) {
+                    return Promise.resolve(state.questions[roundIndex]);
+                }
+                return new Promise((resolve) => {
+                    onlineState.questionResolvers[roundIndex] = resolve;
+                });
+            }
+
+            recordPlayerSubmission(roundIndex, playerId, totalScore) {
+                if (!onlineState.roundSubmissions[roundIndex]) {
+                    onlineState.roundSubmissions[roundIndex] = new Set();
+                }
+                onlineState.roundSubmissions[roundIndex].add(playerId);
+                if (onlineState.players[playerId]) {
+                    onlineState.players[playerId].score = totalScore;
+                }
+
+                const totalPlayers = Object.keys(onlineState.players).length;
+                const submittedCount = onlineState.roundSubmissions[roundIndex].size;
+
+                document.getElementById("online-hud-status").textContent =
+                    submittedCount + "/" + totalPlayers + " SUBMITTED";
+                this.broadcastToClients({
+                    type: "SUBMISSION_PROGRESS",
+                    submittedCount,
+                    totalCount: totalPlayers
+                });
+
+                if (submittedCount >= totalPlayers) {
+                    this.broadcastToClients({
+                        type: "ROUND_ALL_DONE",
+                        players: onlineState.players
+                    });
+                    if (onlineState.roundCompleteResolver) {
+                        onlineState.roundCompleteResolver();
+                        onlineState.roundCompleteResolver = null;
+                    }
+                }
+            }
+
+            submitRoundResult(roundIndex, record, totalScore) {
+                const totalPlayers = Object.keys(onlineState.players).length;
+                if (onlineState.isHost) {
+                    if (onlineState.roundSubmissions[roundIndex] && onlineState.roundSubmissions[roundIndex].size + 1 >= totalPlayers) {
+                        this.recordPlayerSubmission(roundIndex, onlineState.myId, totalScore);
+                        return Promise.resolve();
+                    }
+                    return new Promise((resolve) => {
+                        onlineState.roundCompleteResolver = resolve;
+                        this.recordPlayerSubmission(roundIndex, onlineState.myId, totalScore);
+                    });
+                } else {
+                    return new Promise((resolve) => {
+                        onlineState.roundCompleteResolver = resolve;
+                        this.postToBus({
+                            type: "ROUND_SUBMIT",
+                            roomCode: onlineState.roomCode,
+                            roundIndex,
+                            playerId: onlineState.myId,
+                            score: totalScore
+                        });
+                    });
+                }
+            }
+
+            hostAdvanceNextRound(nextIdx) {
+                document.getElementById("online-hud-status").textContent =
+                    "0/" + Object.keys(onlineState.players).length + " SUBMITTED";
+                this.broadcastToClients({
+                    type: "NEXT_ROUND",
+                    roundIndex: nextIdx
+                });
+                state.currentIndex = nextIdx;
+                renderCurrentQuestion();
+            }
+
+            hostFinishMatch() {
+                this.broadcastToClients({
+                    type: "FINISH_MATCH",
+                    players: onlineState.players
+                });
+                showFinalScreen();
+            }
+        }
+
+        const onlineManager = new WifiMultiplayerManager();
+
+        btnStart.addEventListener("click", startNewGame);
+        btnPlayOnline.addEventListener("click", () => {
+            if (!judge.ready) {
+                showToast("PLEASE WAIT FOR AI SONAR TO FINISH LOADING!");
+                return;
+            }
+            screenIntro.classList.add("hidden");
+            screenOnlineLobby.classList.remove("hidden");
+            document.getElementById("player-name-input").value = onlineState.myName;
+            onlineManager.scanForRooms();
+        });
+
+        document.getElementById("btn-lobby-back").addEventListener("click", () => {
+            onlineManager.leaveRoom();
+            screenOnlineLobby.classList.add("hidden");
+            screenIntro.classList.remove("hidden");
+        });
+
+        document.getElementById("player-name-input").addEventListener("change", () => {
+            onlineManager.syncNameFromInput();
+        });
+        document.getElementById("btn-toggle-visibility").addEventListener("click", () => onlineManager.toggleVisibility());
+        document.getElementById("btn-room-visibility-live").addEventListener("click", () => onlineManager.toggleVisibility());
+        document.getElementById("btn-create-room").addEventListener("click", () => onlineManager.createRoom());
+        document.getElementById("btn-join-room").addEventListener("click", () => {
+            onlineManager.joinRoom(document.getElementById("join-code-input").value);
+        });
+        document.getElementById("btn-copy-room-code").addEventListener("click", () => {
+            const temp = document.createElement("textarea");
+            temp.value = onlineState.roomCode;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand("copy");
+                showToast("ROOM CODE #" + onlineState.roomCode + " COPIED!");
+            } catch (e) {}
+            document.body.removeChild(temp);
+        });
+        document.getElementById("btn-host-start-match").addEventListener("click", () => onlineManager.hostStartMatch());
+        document.getElementById("btn-leave-room").addEventListener("click", () => onlineManager.leaveRoom());
+
+        document.getElementById("btn-play-again").addEventListener("click", () => {
+            setOceanCameraDepth(0);
+            if (onlineState.active) {
+                screenFinal.classList.add("hidden");
+                screenOnlineLobby.classList.remove("hidden");
+                onlineState.active = false;
+                document.getElementById("online-hud-strip").classList.add("hidden");
+                if (onlineState.isHost) {
+                    onlineManager.emitBeacon();
+                }
+                onlineManager.showActiveRoomUI();
+            } else {
+                startNewGame();
+            }
+        });
+        document.getElementById("btn-copy-results").addEventListener("click", copyShareResults);
+
+        window.addEventListener("DOMContentLoaded", () => {
+            spawnPixelBubbles();
+            setOceanCameraDepth(0);
+
+            const statusDot = document.getElementById("ai-status-dot");
+            const statusText = document.getElementById("ai-status-text");
+            const loaderBar = document.getElementById("loader-bar");
+            const loaderPercent = document.getElementById("loader-percent");
+            const startBtnLabel = document.getElementById("start-btn-label");
+            const startIconLeft = document.getElementById("start-btn-icon-left");
+            const startIconRight = document.getElementById("start-btn-icon-right");
+
+            judge.init((pct, label) => {
+                loaderBar.style.width = pct + "%";
+                loaderPercent.textContent = pct + "%";
+                if (startBtnLabel && !judge.ready) {
+                    startBtnLabel.textContent = "BOOTING AI (" + pct + "%)...";
+                }
+
+                if (pct >= 100 && judge.ready) {
+                    statusDot.className = "w-2 h-2 bg-emerald-400 inline-block";
+                    statusText.textContent = judge.fallbackMode
+                        ? "SONAR READY"
+                        : "CLOUD AI ONLINE";
+
+                    btnStart.disabled = false;
+                    btnPlayOnline.disabled = false;
+                    if (startBtnLabel) startBtnLabel.textContent = "BEGIN DESCENT";
+                    if (startIconLeft) startIconLeft.innerHTML = "&#9660;";
+                    if (startIconRight) startIconRight.innerHTML = "&#9660;";
+                }
+            });
+        });
+    </script>
+</body>
+</html>
